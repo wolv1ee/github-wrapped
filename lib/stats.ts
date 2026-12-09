@@ -1,4 +1,4 @@
-import type { RawYear } from "./github";
+import type { Extras, RawYear } from "./github";
 
 export type Day = { date: string; count: number; weekday: number; week: number; level: 0 | 1 | 2 | 3 | 4 };
 
@@ -7,6 +7,7 @@ export type Stats = {
   login: string;
   name: string;
   avatarUrl: string;
+  joinedYear: number;
   total: number;
   commits: number;
   prs: number;
@@ -21,14 +22,22 @@ export type Stats = {
   busiestDay: { date: string; count: number };
   weekdayTotals: number[]; // Sun..Sat
   bestMonth: { month: number; count: number };
-  languages: { name: string; color: string; share: number }[];
+  monthTotals: number[]; // Jan..Dec
+  monthsCovered: number; // how many months of the year the data reaches (fewer than 12 for the current year)
+  firstDay: string; // first date with a contribution, "" if none
+  languages: { name: string; color: string; share: number }[]; // top 5
+  languageCount: number; // every language seen in the repos you committed to
   topRepos: { name: string; url: string; commits: number; stars: number; language: string | null; isPrivate: boolean }[];
   persona: { title: string; line: string };
+  prevYear: number;
+  prevTotal: number | null; // same stretch of last year; null when there is nothing fair to compare
+  commitTimes: string[]; // authored times of public-repo commits; bucketed by hour in the viewer's time zone (client side)
+  hourSample: number;
 };
 
 const FALLBACK_COLOR = "#8b8fa8";
 
-export function computeStats(raw: RawYear, year: number): Stats {
+export function computeStats(raw: RawYear, year: number, extras: Partial<Extras> = {}): Stats {
   const c = raw.contributionsCollection;
 
   // Flatten the calendar and keep only days inside the year.
@@ -57,12 +66,15 @@ export function computeStats(raw: RawYear, year: number): Stats {
       if (run > longest.length) longest = { length: run, start: runStart, end: d.date };
     } else run = 0;
   }
+  // A "current" streak only makes sense for the year we are in.
   let currentStreak = 0;
-  const today = new Date().toISOString().slice(0, 10);
-  const past = days.filter((d) => d.date <= today);
-  let i = past.length - 1;
-  if (past[i]?.count === 0) i--; // today not counted yet is fine
-  for (; i >= 0 && past[i].count > 0; i--) currentStreak++;
+  if (year === new Date().getUTCFullYear()) {
+    const today = new Date().toISOString().slice(0, 10);
+    const past = days.filter((d) => d.date <= today);
+    let i = past.length - 1;
+    if (past[i]?.count === 0) i--; // today not counted yet is fine
+    for (; i >= 0 && past[i].count > 0; i--) currentStreak++;
+  }
 
   const busiest = days.reduce((a, b) => (b.count > a.count ? b : a), days[0] ?? { date: "", count: 0 });
 
@@ -110,6 +122,7 @@ export function computeStats(raw: RawYear, year: number): Stats {
     login: raw.login,
     name: raw.name || raw.login,
     avatarUrl: raw.avatarUrl,
+    joinedYear: Number(raw.createdAt.slice(0, 4)) || 2008,
     total: c.contributionCalendar.totalContributions,
     commits: c.totalCommitContributions,
     prs: c.totalPullRequestContributions,
@@ -124,8 +137,16 @@ export function computeStats(raw: RawYear, year: number): Stats {
     busiestDay: { date: busiest.date, count: busiest.count },
     weekdayTotals,
     bestMonth: { month: bestMonthIdx, count: monthTotals[bestMonthIdx] },
+    monthTotals,
+    monthsCovered: days.length ? Number(days[days.length - 1].date.slice(5, 7)) : 0,
+    firstDay: days.find((d) => d.count > 0)?.date ?? "",
     languages,
+    languageCount: langWeight.size,
     topRepos,
+    prevYear: year - 1,
+    prevTotal: extras.prevTotal ?? null,
+    commitTimes: extras.commitTimes ?? [],
+    hourSample: extras.commitTimes?.length ?? 0,
   };
   return { ...base, persona: pickPersona(base) };
 }
@@ -152,4 +173,66 @@ export function prettyDate(iso: string) {
   if (!iso) return "";
   const [, m, d] = iso.split("-").map(Number);
   return `${MONTHS[m - 1].slice(0, 3)} ${d}`;
+}
+
+// GitHub returns commit times in UTC ("...Z"), so the hour has to be worked out in the viewer's
+// own time zone: in the browser, leave `timeZone` out; on the server (share card), pass the
+// viewer's zone, checked with `safeTimeZone` first.
+export function localHours(times: string[], timeZone?: string) {
+  const fmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone });
+  const hours = Array(24).fill(0) as number[];
+  for (const t of times) {
+    const d = new Date(t);
+    if (!Number.isNaN(d.getTime())) hours[Number(fmt.format(d)) % 24]++;
+  }
+  return hours;
+}
+
+/** A real IANA time zone name, or undefined (never trust a query string with Intl). */
+export function safeTimeZone(tz: string | null | undefined) {
+  if (!tz || tz.length > 64) return undefined;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return tz;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Short "vs last year" label for the card and recap, matching the comparison slide. */
+export function compareLabel(s: Pick<Stats, "total" | "prevTotal" | "prevYear">) {
+  if (s.prevTotal === null || (s.total === 0 && s.prevTotal === 0)) return null;
+  const prev = s.prevTotal;
+  if (prev === 0) return { text: `Up from 0 in ${s.prevYear}`, up: true };
+  const change = (s.total - prev) / prev;
+  if (prev < 25 && change >= 1) return { text: `Up from ${prev} in ${s.prevYear}`, up: true };
+  const pct = Math.round(Math.abs(change) * 100);
+  if (change >= 0.05) return { text: `+${pct}% vs ${s.prevYear}`, up: true };
+  if (change <= -0.05) return { text: `\u2013${pct}% vs ${s.prevYear}`, up: false }; // en dash: in Mona Sans's latin subset
+  return { text: `Steady vs ${s.prevYear}`, up: true };
+}
+
+export const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** The busiest 3-hour window, centred on its middle hour (wraps around midnight). */
+export function peakHour(hours: number[]) {
+  let best = 0;
+  let bestSum = -1;
+  for (let h = 0; h < 24; h++) {
+    const sum = hours[(h + 23) % 24] + hours[h] + hours[(h + 1) % 24];
+    if (sum > bestSum) [best, bestSum] = [h, sum];
+  }
+  return best;
+}
+
+export function clockPersona(hour: number) {
+  if (hour >= 21 || hour <= 3) return { title: "a night owl", line: "When everyone else logged off, you logged on." };
+  if (hour <= 7) return { title: "an early bird", line: "You shipped before most people had their coffee." };
+  if (hour <= 11) return { title: "a morning person", line: "You did your best work before lunch." };
+  if (hour <= 16) return { title: "an afternoon builder", line: "Afternoons were your power hours." };
+  return { title: "an evening coder", line: "Evenings were when it all came together." };
+}
+
+export function formatHour(h: number) {
+  return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
 }

@@ -1,6 +1,7 @@
 import { getToken } from "next-auth/jwt";
 
 export type RawYear = {
+  id: string;
   login: string;
   name: string | null;
   avatarUrl: string;
@@ -33,7 +34,7 @@ export type RawYear = {
 const QUERY = `
 query ($from: DateTime!, $to: DateTime!) {
   viewer {
-    login name avatarUrl createdAt
+    id login name avatarUrl createdAt
     contributionsCollection(from: $from, to: $to) {
       totalCommitContributions
       totalPullRequestContributions
@@ -67,18 +68,90 @@ export function yearRange(year: number) {
   return { from: from.toISOString(), to: to.toISOString() };
 }
 
-export async function fetchYear(token: string, year: number): Promise<RawYear> {
+// `lenient` keeps partial data when GitHub reports errors for some fields (e.g. one repo is gone).
+async function gql<T>(token: string, query: string, variables: Record<string, unknown>, lenient = false): Promise<T> {
   const res = await fetch("https://api.github.com/graphql", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ query: QUERY, variables: yearRange(year) }),
+    body: JSON.stringify({ query, variables }),
     cache: "no-store",
   });
   if (res.status === 401) throw new Error("SESSION_EXPIRED");
   if (!res.ok) throw new Error(`GitHub returned ${res.status}`);
   const json = await res.json();
-  if (json.errors?.length) throw new Error(json.errors[0].message);
-  return json.data.viewer as RawYear;
+  if (json.errors?.length && !(lenient && json.data)) throw new Error(json.errors[0].message);
+  return json.data as T;
+}
+
+export async function fetchYear(token: string, year: number): Promise<RawYear> {
+  const data = await gql<{ viewer: RawYear }>(token, QUERY, yearRange(year));
+  return data.viewer;
+}
+
+// ---------- Extras for the story: last year's total and commit times ----------
+
+export type Extras = { prevTotal: number | null; commitTimes: string[] };
+
+/** Contributions between two instants (used for "compared with last year"). */
+async function fetchTotal(token: string, from: Date, to: Date) {
+  const data = await gql<{ viewer: { contributionsCollection: { contributionCalendar: { totalContributions: number } } } }>(
+    token,
+    `query ($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) { contributionCalendar { totalContributions } } } }`,
+    { from: from.toISOString(), to: to.toISOString() },
+  );
+  return data.viewer.contributionsCollection.contributionCalendar.totalContributions;
+}
+
+/**
+ * Authored times of your commits on the default branch of up to 10 public repos (100 each).
+ * GitHub returns them in UTC; the story converts them to the viewer's time zone in the browser.
+ * read:user can't see private repo history, which is why only public repos are asked for.
+ */
+async function fetchCommitTimes(token: string, viewerId: string, repos: string[], year: number) {
+  if (!repos.length) return [];
+  const { from, to } = yearRange(year);
+  const vars: Record<string, string> = { id: viewerId, since: from, until: to };
+  const fields = repos.map((full, k) => {
+    const [owner, name] = full.split("/");
+    vars[`o${k}`] = owner;
+    vars[`n${k}`] = name;
+    return `r${k}: repository(owner: $o${k}, name: $n${k}) { defaultBranchRef { target { ... on Commit {
+      history(first: 100, since: $since, until: $until, author: { id: $id }) { nodes { authoredDate } } } } } }`;
+  });
+  const decl = repos.map((_, k) => `$o${k}: String!, $n${k}: String!`).join(", ");
+  type Repo = { defaultBranchRef: { target: { history?: { nodes: { authoredDate: string }[] } } } | null } | null;
+  const data = await gql<Record<string, Repo>>(
+    token,
+    `query ($id: ID!, $since: GitTimestamp!, $until: GitTimestamp!, ${decl}) { ${fields.join("\n")} }`,
+    vars,
+    true,
+  );
+  return Object.values(data ?? {}).flatMap((r) => r?.defaultBranchRef?.target.history?.nodes.map((n) => n.authoredDate) ?? []);
+}
+
+/** Last year's range to compare against: the same stretch of time for the current year, the full year otherwise. */
+export function previousRange(year: number, now = new Date()) {
+  const from = new Date(Date.UTC(year - 1, 0, 1));
+  const to = year === now.getUTCFullYear()
+    ? new Date(Date.UTC(year - 1, now.getUTCMonth(), now.getUTCDate(), 23, 59, 59))
+    : new Date(Date.UTC(year - 1, 11, 31, 23, 59, 59));
+  return { from, to };
+}
+
+/** Everything the story needs. The extras are best effort: if they fail, those slides are skipped. */
+export async function fetchWrapped(token: string, year: number): Promise<{ raw: RawYear; extras: Extras }> {
+  const raw = await fetchYear(token, year);
+  const joined = Number(raw.createdAt.slice(0, 4));
+  const publicRepos = raw.contributionsCollection.commitContributionsByRepository
+    .filter((r) => !r.repository.isPrivate)
+    .slice(0, 10)
+    .map((r) => r.repository.nameWithOwner);
+  const { from, to } = previousRange(year);
+  const [prevTotal, commitTimes] = await Promise.all([
+    year - 1 >= joined ? fetchTotal(token, from, to).catch(() => null) : Promise.resolve(null),
+    fetchCommitTimes(token, raw.id, publicRepos, year).catch(() => [] as string[]),
+  ]);
+  return { raw, extras: { prevTotal, commitTimes } };
 }
 
 // Reads the GitHub token out of the encrypted Auth.js cookie (server only).
