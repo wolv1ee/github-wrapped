@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Privacy policy · GitHub Wrapped",
+  description: "What GitHub Wrapped reads, what it keeps, and how to remove its access.",
+};
+
+// Where people can reach you about privacy. Leave empty to hide the contact section.
+// Example: "https://github.com/your-name/github-wrapped/issues"
+const CONTACT: string = "";
+const UPDATED = "December 9, 2026";
+
+export default function PrivacyPage() {
+  return (
+    <main className="doc">
+      <Link className="back" href="/">Back to GitHub Wrapped</Link>
+      <h1>Privacy policy</h1>
+      <p className="updated">Last updated {UPDATED}</p>
+
+      <p>
+        GitHub Wrapped turns your GitHub activity for one year into a short story and a share image.
+        It is built to keep as little as possible: there is no database, no analytics and no ads.
+      </p>
+      <p>GitHub Wrapped is an independent project. It is not affiliated with or endorsed by GitHub.</p>
+
+      <h2>What we read from GitHub</h2>
+      <p>
+        When you sign in, GitHub asks you to allow the <code>read:user</code> permission. That lets us read:
+      </p>
+      <ul>
+        <li>Your public profile: username, display name, profile picture and account creation date.</li>
+        <li>Your email address, if GitHub shares one with the app.</li>
+        <li>
+          Your contribution counts for the year you are viewing: commits, pull requests, reviews, issues and the
+          daily contribution calendar.
+        </li>
+        <li>
+          The repositories you committed to that year, with their languages and star counts. Private
+          contributions are only counted if you turned that on in your GitHub profile settings, and private
+          repository names are never shown.
+        </li>
+        <li>
+          The times of your commits to public repositories that year, to work out what time of day you code most.
+          The hour is worked out in your browser, in your own time zone.
+        </li>
+      </ul>
+      <p>This permission does not let us read your code, change anything on GitHub or act on your behalf.</p>
+
+      <h2>What we keep</h2>
+      <p>
+        Nothing is saved on our side. Your stats are fetched from GitHub each time you open your Wrapped, worked
+        out on the fly and then thrown away.
+      </p>
+      <p>
+        To keep you signed in, your browser holds one encrypted session cookie. It contains your GitHub access
+        token, username, name, email and picture link. It cannot be read by scripts on the page, is only sent to
+        this site, and expires after 30 days or when you sign out.
+      </p>
+      <p>
+        If you mute the soundtrack, your browser remembers that choice on your device. It is never sent to us.
+      </p>
+      <p>
+        Like most websites, our hosting provider may keep standard request logs, such as IP address, browser type
+        and the pages requested, for a short time to run and protect the service.
+      </p>
+
+      <h2>Your share image</h2>
+      <p>
+        The share image is made when you ask for it and is not stored. It shows your name, username, picture,
+        contribution total and how it compares with last year, contribution calendar, personality, coding clock,
+        language and repository counts, longest streak, top language, peak hour, best day, pull requests and active
+        days. To work out your peak hour, your browser sends its time zone along with the request. The image only
+        becomes public if you choose to post it somewhere.
+      </p>
+
+      <h2>Who else is involved</h2>
+      <ul>
+        <li>GitHub, which handles sign in and provides your data. Their privacy statement applies to your GitHub account.</li>
+        <li>Our hosting provider, which serves the site.</li>
+      </ul>
+      <p>We do not sell or share your data with anyone else.</p>
+
+      <h2>Removing access</h2>
+      <ul>
+        <li>Sign out from the last slide of your Wrapped. This deletes the session cookie from your browser.</li>
+        <li>
+          To revoke the app completely, open GitHub, go to Settings, then Applications, then Authorized OAuth
+          Apps, and revoke GitHub Wrapped. The access token stops working straight away.
+        </li>
+      </ul>
+      <p>Since we store nothing about you, there is nothing else to delete.</p>
+
+      <h2>Changes</h2>
+      <p>If this policy changes, the date at the top will change with it.</p>
+
+      {CONTACT && (
+        <>
+          <h2>Questions</h2>
+          <p>
+            Reach out at <a href={CONTACT}>{CONTACT.replace(/^https?:\/\//, "")}</a>.
+          </p>
+        </>
+      )}
+    </main>
+  );
+}

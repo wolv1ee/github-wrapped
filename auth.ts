@@ -17,5 +17,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return token;
     },
   },
+  // Stated in the privacy policy: change both together.
+  session: { strategy: "jwt", maxAge: 30 * 24 * 60 * 60 },
   pages: { signIn: "/" },
 });
