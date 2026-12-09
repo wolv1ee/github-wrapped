@@ -1,4 +1,4 @@
-import type { RawYear } from "./github";
+import { previousRange, type Extras, type RawYear } from "./github";
 
 // Fake but realistic data so you can see the slides without logging in.
 export function demoRaw(year: number): RawYear {
@@ -13,7 +13,7 @@ export function demoRaw(year: number): RawYear {
   for (const d = new Date(start); d <= last; d.setUTCDate(d.getUTCDate() + 1)) {
     if (d.getUTCDay() === 0) weeks.push({ contributionDays: [] });
     const month = d.getUTCMonth();
-    const busy = month >= 8 && month <= 10 ? 2.2 : 1; // fall semester crunch
+    const busy = (month >= 8 && month <= 10 ? 2.2 : 1) * (1 + Math.max(0, year - 2021) * 0.12); // fall crunch, and a bit more each year
     const weekend = d.getUTCDay() % 6 === 0 ? 1.4 : 1;
     const count = rand() < 0.28 ? 0 : Math.floor(rand() * rand() * 14 * busy * weekend);
     if (d.getUTCFullYear() === year) total += count;
@@ -40,9 +40,11 @@ export function demoRaw(year: number): RawYear {
   });
 
   return {
+    id: "demo",
     login: "octo-dev",
     name: "Octo Dev",
-    avatarUrl: "https://avatars.githubusercontent.com/u/583231?v=4",
+    // A generated pattern avatar, not the Octocat: the mascot would make the demo look official.
+    avatarUrl: "https://github.com/identicons/octo-dev.png",
     createdAt: "2021-03-01T00:00:00Z",
     contributionsCollection: {
       totalCommitContributions: Math.round(total * 0.72),
@@ -61,4 +63,33 @@ export function demoRaw(year: number): RawYear {
       ],
     },
   };
+}
+
+// Demo versions of the story extras: last year's total over the same stretch, and commit times
+// that lean late at night (with a -05:00 offset, like a real authored timestamp).
+export function demoExtras(year: number): Extras {
+  const { from, to } = previousRange(year);
+  const prevTotal = year - 1 >= 2021
+    ? demoRaw(year - 1).contributionsCollection.contributionCalendar.weeks
+        .flatMap((w) => w.contributionDays)
+        .filter((d) => d.date >= from.toISOString().slice(0, 10) && d.date <= to.toISOString().slice(0, 10))
+        .reduce((sum, d) => sum + d.contributionCount, 0)
+    : null;
+
+  let seed = year * 31;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const weights = [6, 4, 2, 1, 0, 0, 0, 1, 2, 3, 3, 3, 4, 4, 4, 3, 3, 4, 5, 6, 7, 9, 11, 9]; // peaks around 10 PM to midnight
+  const total = weights.reduce((a, b) => a + b, 0);
+  const days = demoRaw(year).contributionsCollection.contributionCalendar.weeks
+    .flatMap((w) => w.contributionDays)
+    .filter((d) => d.contributionCount > 0 && d.date.startsWith(String(year)));
+  const commitTimes = Array.from({ length: Math.min(420, days.length * 3) }, () => {
+    let r = rand() * total;
+    let h = 0;
+    while (r > weights[h]) r -= weights[h++];
+    const day = days[Math.floor(rand() * days.length)].date;
+    const mm = String(Math.floor(rand() * 60)).padStart(2, "0");
+    return `${day}T${String(h).padStart(2, "0")}:${mm}:00-05:00`;
+  });
+  return { prevTotal, commitTimes };
 }

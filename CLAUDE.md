@@ -1,6 +1,6 @@
 # GitHub Wrapped
 
-Users sign in with GitHub and get a Spotify Wrapped style story of their year: total contributions, contribution calendar, breakdown, longest streak, best weekday, top languages, top repos, a "coding personality", and a shareable PNG card.
+Users sign in with GitHub and get a story of their year, styled like GitHub's own dark UI: total contributions, contribution calendar, breakdown, longest streak, best weekday, top languages, top repos, a "coding personality", and a shareable PNG card.
 
 ## Stack
 - Next.js 16 (App Router, TypeScript 5), React 19
@@ -8,25 +8,31 @@ Users sign in with GitHub and get a Spotify Wrapped style story of their year: t
 - GitHub GraphQL API (`contributionsCollection`, max 1 year per query)
 - `next/og` (Satori) for the share card
 - Plain CSS in `app/globals.css`, no Tailwind, no animation library
-- Font: Bricolage Grotesque via Fontsource (self-hosted, open source)
+- Design: GitHub dark palette (Primer tokens as CSS variables in `globals.css`), contribution green scale, `@primer/octicons-react` icons (MIT)
+- Fonts: Mona Sans (UI and display, wide `font-stretch` for headlines) and Monaspace Neon (handles, repo names) via Fontsource, both OFL. The share card uses Mona Sans only: Satori can't parse Monaspace's GSUB tables.
 - Target host: Vercel free tier
 
 ## Layout
 - `auth.ts` Auth.js config. GitHub token goes into the encrypted JWT cookie only, never into the session object.
-- `lib/github.ts` GraphQL query, `fetchYear`, `getGitHubToken` (reads token from cookie server-side), `parseYear`
+- `lib/github.ts` GraphQL queries: `fetchWrapped` (year + best-effort extras: last year's total over the same stretch, commit times from up to 10 public repos; GitHub returns those in UTC, so hours are bucketed in the browser), `fetchYear`, `getGitHubToken` (reads token from cookie server-side), `parseYear`
 - `lib/stats.ts` pure functions turning the raw response into `Stats` (streaks, levels, languages, persona)
 - `lib/demo.ts` seeded fake data for `/demo`
 - `components/Story.tsx` client component, tap/arrow-key slide navigation
-- `app/page.tsx` landing, `app/wrapped/page.tsx` real data, `app/demo/page.tsx` demo
-- `app/api/card/route.tsx` 1080x1350 PNG share card (`?year=2026`, `&demo=1` for demo)
+- `lib/sound.ts` generative soundtrack (Web Audio API, no audio files): 4-bar lo-fi loop, per-slide `energy` 0-3 adds layers, sound effects timed to the animations. Starts on first tap/keypress, mute button + M key, choice saved in localStorage (`gw-sound`), pauses when the tab is hidden.
+- `components/Graph.tsx` GitHub-style contribution graph (month labels, legend), used on landing and the totals slide
+- `app/page.tsx` landing, `app/wrapped/page.tsx` real data, `app/demo/page.tsx` demo, `app/privacy/page.tsx` privacy policy
+- `app/api/card/route.tsx` 1080x1350 PNG share card (`?year=2026`, `&demo=1` for demo, `&tz=` viewer time zone for the peak hour, validated with `safeTimeZone`): vs-last-year badge, tags (personality, coding clock, languages, repos), 6-stat grid. Keep the privacy page's list of what the card shows in sync.
 
 ## Rules for this project
 - Stateless: no database, nothing about users is stored.
 - Never send the GitHub token to the client.
 - Free and open-source tools only.
 - No em dashes in UI copy. Sentence case, plain words.
-- Respect `prefers-reduced-motion`. Keep the calendar fill-in as the one big animation.
-- Owner is on Windows: give PowerShell commands.
+- Slides read as one story in second person, past tense ("So far this year" for the current year). Lines that describe the data (like "it built up") must be computed from it, not assumed.
+- Motion: CSS only (plus small rAF count-up/decode helpers in `Story.tsx`), no animation library. Every slide's lines rise in order (direction-aware), and each slide gets one motion tied to what it says. Respect `prefers-reduced-motion`: the global CSS rule stops all animation and the JS helpers check it too. Anything random must be seeded (server and client must render the same).
+- Owner is on macOS: give zsh commands.
+- Look like GitHub, never like GitHub itself: no Invertocat/Octocat or GitHub logos, keep the "Not affiliated with GitHub" lines.
+- If auth or data handling changes, update `app/privacy/page.tsx` to match (it states the 30-day session in `auth.ts`).
 
 ## Running
 1. `npm install`
@@ -35,6 +41,7 @@ Users sign in with GitHub and get a Spotify Wrapped style story of their year: t
 4. `npm run dev`, open http://localhost:3000 (or /demo without login)
 
 ## Status / next ideas
-- Done: login, stats, 9 slides, share card, demo mode. `npm run build` passes.
-- Next: peak coding hour (needs commit timestamps, extra API calls), deploy to Vercel with a production OAuth app, Open Graph meta image for the landing page.
+- Done: login, stats, story-style slides (up to 14: intro, total, compared with last year, how the year unfolded, breakdown, streak, weekday, peak hour, language count, guess + reveal, repos, personality, summary), share card, demo mode, privacy page, security headers, GitHub-style redesign. `npm run build` passes.
+- Before launch: set `CONTACT` in `app/privacy/page.tsx`.
+- Next: deploy to Vercel with a production OAuth app, Open Graph meta image for the landing page.
 - Known: private contributions only count if the user enabled them on their GitHub profile; private repo names are hidden.

@@ -1,31 +1,48 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { auth, signIn } from "@/auth";
-
-const teaser = Array.from({ length: 78 }, (_, k) => [0.12, 0.35, 0.6, 1, 0.2, 0.8][(k * 7 + (k >> 2)) % 6]);
+import Graph from "@/components/Graph";
+import { demoRaw } from "@/lib/demo";
+import { computeStats } from "@/lib/stats";
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const session = await auth();
   const { error } = await searchParams;
 
+  // A full sample year from the demo data, so the graph has all twelve months.
+  const sampleYear = new Date().getUTCFullYear() - 1;
+  const sample = computeStats(demoRaw(sampleYear), sampleYear);
+
   return (
     <main className="landing">
-      <div className="teaser" aria-hidden>
-        {teaser.map((o, k) => <i key={k} style={{ opacity: o }} />)}
+      <header className="wordmark">GitHub Wrapped</header>
+
+      <div className="landing-main">
+        <h1 className="words">
+          {"Your year on GitHub, told as a story.".split(" ").map((w, k) => (
+            <Fragment key={k}><span style={{ ["--k" as string]: k }}>{w}</span>{" "}</Fragment>
+          ))}
+        </h1>
+        <Graph days={sample.days} caption={`${sample.total.toLocaleString("en-US")} contributions in a sample year`} />
+        <p className="intro">Sign in and get your contributions, streaks, top languages and coding personality for the year, plus a card to share.</p>
+        {error && <p className="error">Sign in did not finish. Try again.</p>}
+        <div className="row">
+          {session ? (
+            <Link className="btn primary large" href="/wrapped">Open my Wrapped</Link>
+          ) : (
+            <form action={async () => { "use server"; await signIn("github", { redirectTo: "/wrapped" }); }}>
+              <button className="btn primary large" type="submit">Sign in with GitHub</button>
+            </form>
+          )}
+          <Link className="btn large" href="/demo">See a demo</Link>
+        </div>
+        <p className="fine">Reads your public profile and contribution counts only. Nothing is saved on our side.</p>
       </div>
-      <h1>Your year on GitHub, told as a story.</h1>
-      <p>Sign in and get your contributions, streaks, top languages and coding personality for the year.</p>
-      {error && <p className="error">Sign in did not finish. Try again.</p>}
-      <div className="row">
-        {session ? (
-          <Link className="btn solid" href="/wrapped">Open my Wrapped</Link>
-        ) : (
-          <form action={async () => { "use server"; await signIn("github", { redirectTo: "/wrapped" }); }}>
-            <button className="btn solid" type="submit">Sign in with GitHub</button>
-          </form>
-        )}
-        <Link className="btn" href="/demo">See a demo</Link>
-      </div>
-      <p className="fine">Reads your public profile and contribution counts only. Nothing is saved on our side.</p>
+
+      <footer>
+        <Link className="link" href="/privacy">Privacy policy</Link>
+        <span>Not affiliated with or endorsed by GitHub.</span>
+      </footer>
     </main>
   );
 }
