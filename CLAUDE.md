@@ -1,4 +1,6 @@
-# GitHub Wrapped
+# Year in Review (repo: github-wrapped)
+
+Live: https://year-in-review-two.vercel.app (Vercel project `year-in-review`, deploys on push to `main`).
 
 Users sign in with GitHub and get a story of their year, styled like GitHub's own dark UI: total contributions, contribution calendar, breakdown, longest streak, best weekday, top languages, top repos, a "coding personality", and a shareable PNG card.
 
@@ -19,6 +21,8 @@ Users sign in with GitHub and get a story of their year, styled like GitHub's ow
 - `lib/demo.ts` seeded fake data for `/demo`
 - `components/Story.tsx` client component, tap/arrow-key slide navigation
 - `lib/sound.ts` generative soundtrack (Web Audio API, no audio files): 4-bar lo-fi loop, per-slide `energy` 0-3 adds layers, sound effects timed to the animations. Starts on first tap/keypress, mute button + M key, choice saved in localStorage (`gw-sound`), pauses when the tab is hidden.
+- `lib/site.ts` app name and public host (`VERCEL_PROJECT_PRODUCTION_URL`); `lib/fonts.ts` Mona Sans for server-drawn images
+- `app/opengraph-image.tsx` 1200x630 link preview, built at build time from demo data
 - `components/Graph.tsx` GitHub-style contribution graph (month labels, legend), used on landing and the totals slide
 - `app/page.tsx` landing, `app/wrapped/page.tsx` real data, `app/demo/page.tsx` demo, `app/privacy/page.tsx` privacy policy
 - `app/api/card/route.tsx` 1080x1350 PNG share card (`?year=2026`, `&demo=1` for demo, `&tz=` viewer time zone for the peak hour, validated with `safeTimeZone`): vs-last-year badge, tags (personality, coding clock, languages, repos), 6-stat grid. Keep the privacy page's list of what the card shows in sync.
@@ -31,7 +35,7 @@ Users sign in with GitHub and get a story of their year, styled like GitHub's ow
 - Slides read as one story in second person, past tense ("So far this year" for the current year). Lines that describe the data (like "it built up") must be computed from it, not assumed.
 - Motion: CSS only (plus small rAF count-up/decode helpers in `Story.tsx`), no animation library. Every slide's lines rise in order (direction-aware), and each slide gets one motion tied to what it says. Respect `prefers-reduced-motion`: the global CSS rule stops all animation and the JS helpers check it too. Anything random must be seeded (server and client must render the same).
 - Owner is on macOS: give zsh commands.
-- Look like GitHub, never like GitHub itself: no Invertocat/Octocat or GitHub logos, keep the "Not affiliated with GitHub" lines.
+- The product name is `SITE_NAME` in `lib/site.ts` ("Year in Review"); never put "GitHub" in the product name (trademark). Look like GitHub, never like GitHub itself: no Invertocat/Octocat or GitHub logos, keep the "Not affiliated with GitHub" lines.
 - If auth or data handling changes, update `app/privacy/page.tsx` to match (it states the 30-day session in `auth.ts`).
 
 ## Running
