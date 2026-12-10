@@ -6,7 +6,7 @@ import {
 import { demoExtras, demoRaw } from "@/lib/demo";
 import { imageFonts } from "@/lib/fonts";
 import { SITE_NAME, siteHost } from "@/lib/site";
-import { type CardBackground, type CardSize, type CardTheme, alpha, backgroundLayers, isLight, pickBackground, pickLook, pickSize } from "@/lib/card";
+import { type CardBackground, type CardSize, type CardTheme, alpha, backgroundLayers, isLight, pickBackground, pickLook, pickSize, safeColor, snapColor } from "@/lib/card";
 
 export const runtime = "nodejs";
 
@@ -37,13 +37,22 @@ async function loadAvatar(src: string) {
 const fmt = (n: number) => n.toLocaleString("en-US");
 
 const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
-const options = (url: URL) => ({
+const options = (url: URL, demo = false) => ({
   size: pickSize(url.searchParams.get("size") ?? url.searchParams.get("format")),
-  theme: pickLook({ squares: url.searchParams.get("squares"), color: url.searchParams.get("color"), theme: url.searchParams.get("theme") }),
+  theme: pickLook({ squares: url.searchParams.get("squares"), color: demoColor(url.searchParams.get("color"), demo), theme: url.searchParams.get("theme") }),
   bg: pickBackground(url.searchParams.get("bg")),
   timeZone: safeTimeZone(url.searchParams.get("tz")),
   host: siteHost(url.host),
 });
+
+// Demo cards need no sign in, and each new combination is a fresh render. Keep the number of different
+// demo images small, so repeat requests come from the CDN cache: colors snap to 16 steps per channel
+// (4,096 colors instead of 16.7 million). Real (signed-in) cards keep the exact color.
+function demoColor(color: string | null, demo: boolean) {
+  if (!demo) return color;
+  const c = safeColor(color);
+  return c ? snapColor(c) : null;
+}
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -51,7 +60,7 @@ export async function GET(req: Request) {
     return new Response("Real cards are made with POST from your story", { status: 405, headers: { Allow: "POST" } });
   }
   const year = parseYear(url.searchParams.get("year"));
-  return render(computeStats(demoRaw(year), year, demoExtras(year)), { ...options(url), demo: true });
+  return render(computeStats(demoRaw(year), year, demoExtras(year)), { ...options(url, true), demo: true });
 }
 
 export async function POST(req: Request) {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CARD_BACKGROUNDS, CARD_COLORS, CARD_SQUARES, alpha, backgroundLayers, cardLook, colorName, contrast, isLight, mix, pickBackground, pickLook, safeColor } from "../lib/card.ts";
+import { CARD_BACKGROUNDS, CARD_COLORS, CARD_SQUARES, alpha, backgroundLayers, cardLook, colorName, contrast, isLight, mix, pickBackground, pickLook, safeColor, snapColor } from "../lib/card.ts";
 
 test("alpha turns a hex color into rgba", () => {
   assert.equal(alpha("#0d1117", 0.5), "rgba(13, 17, 23, 0.5)");
@@ -84,4 +84,16 @@ test("card links: squares and color, with older theme links still working", () =
   assert.equal(pickLook({ theme: "light" }).canvas, "#ffffff");
   assert.equal(pickLook({ theme: "grape" }).id, "grape");
   assert.equal(pickLook({ theme: "grape", color: "ff7eb6" }).canvas, "#ff7eb6");
+});
+
+test("demo colors snap to 16 steps per channel, so there are only 4,096 of them", () => {
+  assert.equal(snapColor("#000000"), "#000000");
+  assert.equal(snapColor("#ffffff"), "#ffffff");
+  assert.equal(snapColor("#ff7eb6"), "#ff77bb");
+  // Close colors land on the same one (the same cached image), and the change is too small to see.
+  assert.equal(snapColor("#ff7eb6"), snapColor("#ff7fb7"));
+  for (const c of CARD_COLORS) {
+    const s = snapColor(c);
+    for (const sh of [16, 8, 0]) assert.ok(Math.abs(((parseInt(c.slice(1), 16) >> sh) & 255) - ((parseInt(s.slice(1), 16) >> sh) & 255)) <= 9, c);
+  }
 });

@@ -28,6 +28,9 @@
   --font: "Mona Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
   --mono: "Monaspace Neon", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --radius: 6px;
+  /* A story slide's width and side padding. .big reads these to size the big answer, so change them here only. */
+  --slide-max: 46rem;
+  --slide-pad: clamp(1rem, 5vw, 2.5rem);
   /* One type scale, each step 1.25x the last (16px base), so sizes relate instead of being picked one by one. */
   --step-0: 1rem;      /* 16 body */
   --step-1: 1.25rem;   /* 20 intro, lead-in */
@@ -233,7 +236,7 @@ body:has(.landing) {
 .progress span.cur { background: var(--border) linear-gradient(var(--slide-accent, var(--fg)), var(--slide-accent, var(--fg))) no-repeat left / 100% 100%;
   animation: fill 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes fill { from { background-size: 0% 100%; } }
-.slide { height: 100%; max-width: 46rem; margin: 0 auto; padding: 4rem clamp(1rem, 5vw, 2.5rem) 3rem;
+.slide { height: 100%; max-width: var(--slide-max); margin: 0 auto; padding: 4rem var(--slide-pad) 3rem;
   display: flex; flex-direction: column; justify-content: center; gap: 1.1rem; }
 .hit { position: absolute; top: 0; bottom: 0; z-index: 1; background: none; border: 0; cursor: pointer; }
 .hit.prev { left: 0; width: 33%; }
@@ -322,7 +325,7 @@ body:has(.landing) {
 /* ---------- Type ---------- */
 /* The one big answer per slide. Its size also fits the longest word (--chars, set in Story.tsx) into the slide's
    text width, so a long word shrinks instead of breaking in the middle. Breaking stays only as a last resort. */
-.big { --avail: calc(min(46rem, 100vw) - 2 * clamp(1rem, 5vw, 2.5rem));
+.big { --avail: calc(min(var(--slide-max), 100vw) - 2 * var(--slide-pad));
   font-family: var(--display); font-size: min(clamp(3rem, 14vw, 7.5rem), calc(var(--avail) / (var(--chars, 5) * 0.62)));
   line-height: 0.98; font-weight: 700; letter-spacing: -0.025em; overflow-wrap: break-word; hyphens: manual; }
 .mid { font-family: var(--display); font-size: clamp(var(--step-3), 6vw, var(--step-5)); line-height: 1.06; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }

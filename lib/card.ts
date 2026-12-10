@@ -84,6 +84,17 @@ export function safeColor(input: string | null | undefined) {
   return /^#[0-9a-f]{6}$/.test(v) ? v : null;
 }
 
+/**
+ * Rounds a hex color to `levels` steps per channel (16 gives 4,096 colors; the step is too small to see).
+ * Used for demo cards, which need no sign in, so the number of different images anyone can ask for stays small.
+ */
+export function snapColor(hex: string, levels = 16) {
+  const n = parseInt(hex.slice(1), 16);
+  const step = 255 / (levels - 1);
+  const ch = (shift: number) => Math.round(Math.round(((n >> shift) & 255) / step) * step);
+  return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** Mixes two hex colors: t = 0 gives `a`, t = 1 gives `b`. */
 export function mix(a: string, b: string, t: number) {
   const ca = parseInt(a.slice(1), 16);
