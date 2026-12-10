@@ -1,19 +1,22 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import {
-  CalendarIcon, CheckIcon, CodeReviewIcon, CopyIcon, DeviceMobileIcon, DownloadIcon, GitMergeIcon, FlameIcon, GitCommitIcon, GitPullRequestIcon, HistoryIcon,
+  CalendarIcon, CheckIcon, CodeReviewIcon, CopyIcon, DownloadIcon, HomeIcon, ImageIcon, SyncIcon, XIcon, GitMergeIcon, FlameIcon, GitCommitIcon, GitPullRequestIcon, HistoryIcon,
   IssueOpenedIcon, LockIcon, MuteIcon, RepoIcon, ShareIcon, SignOutIcon, SparkleFillIcon, StarIcon, UnmuteIcon,
 } from "@primer/octicons-react";
 import { SoundEngine, type Energy } from "@/lib/sound";
 import { clearCachedStats } from "@/lib/cache";
 import { type Stats, MONTHS, WEEKDAYS, clockPersona, compareLabel, formatHour, localHours, peakHour, prettyDate, yearShape } from "@/lib/stats";
 import Graph from "./Graph";
+import { CARD_SIZES, CARD_THEMES } from "@/lib/card";
 
 // Each slide sits on the same dark canvas; `accent` is the one supporting color it uses.
 // `energy` sets how many music layers play; `sfx` fires a sound timed to the slide's animation.
-type Slide = { accent: string; energy: Energy; sfx?: (e: SoundEngine) => void; body: ReactNode };
+type Slide = { accent: string; energy: Energy; sfx?: (e: SoundEngine) => void; body: ReactNode; wide?: boolean };
 type Guess = { pick: string | null; choose: (name: string) => void };
+type Nav = { next: () => void; restart: () => void };
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
@@ -328,56 +331,12 @@ function RepoCard({ r }: { r: Stats["topRepos"][number] }) {
   );
 }
 
-function Summary({ s, demo }: { s: Stats; demo?: boolean }) {
-  // Summary is the last slide, so it only ever renders in the browser.
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+function Summary({ s, demo, nav }: { s: Stats; demo?: boolean; nav: Nav }) {
+  // Summary only renders in the browser (it is never the first slide).
   const [peak] = useState(() => (s.hourSample >= 20 ? peakHour(localHours(s.commitTimes)) : null));
   const vs = compareLabel(s);
-  const [busy, setBusy] = useState<"" | "share" | "post" | "story">("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
-
-  // Draw the card from the stats this page already has (no GitHub requests).
-  // The demo card is a plain GET; real cards are POSTed and only drawn for the signed-in user.
-  async function makeCard(format: "post" | "story") {
-    const q = `year=${s.year}&format=${format}&tz=${encodeURIComponent(tz)}`;
-    const res = demo
-      ? await fetch(`/api/card?demo=1&${q}`)
-      : await fetch(`/api/card?${q}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s) });
-    if (!res.ok) {
-      setError(res.status === 401 ? "Your session ran out. Sign in again to make your card." : "Could not make your card. Try again in a minute.");
-      return null;
-    }
-    return res.blob();
-  }
-
-  const fileName = (format: "post" | "story") => `year-in-review-${s.year}${format === "story" ? "-story" : ""}.png`;
-
-  function save(blob: Blob, name: string) {
-    const href = URL.createObjectURL(blob);
-    Object.assign(document.createElement("a"), { href, download: name }).click();
-    setTimeout(() => URL.revokeObjectURL(href), 1000);
-  }
-
-  async function run(kind: "share" | "post" | "story") {
-    setBusy(kind);
-    setError("");
-    try {
-      const format = kind === "story" ? "story" : "post";
-      const blob = await makeCard(format);
-      if (!blob) return;
-      const file = new File([blob], fileName(format), { type: "image/png" });
-      if (kind === "share" && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `My ${s.year} on GitHub`, url: location.origin });
-      } else {
-        save(blob, file.name);
-      }
-    } catch {
-      /* user closed the share sheet */
-    } finally {
-      setBusy("");
-    }
-  }
 
   async function copyLink() {
     try {
@@ -410,30 +369,155 @@ function Summary({ s, demo }: { s: Stats; demo?: boolean }) {
         {vs && <div><dt>Compared with {s.prevYear}</dt><dd className={vs.up ? "up" : "down"}>{vs.text.replace(` vs ${s.prevYear}`, "").replace(` in ${s.prevYear}`, "")}</dd></div>}
       </dl>
       <div className="actions">
-        <button className="btn primary" onClick={() => run("share")} disabled={!!busy}>
-          <ShareIcon /> {busy === "share" ? "Making your card…" : "Share your card"}
-        </button>
-        <button className="btn" onClick={() => run("post")} disabled={!!busy}>
-          <DownloadIcon /> {busy === "post" ? "Making it…" : "Download image"}
-        </button>
-        <button className="btn" onClick={() => run("story")} disabled={!!busy}>
-          <DeviceMobileIcon /> {busy === "story" ? "Making it…" : "Story size"}
-        </button>
+        <button className="btn primary" onClick={nav.next}><ImageIcon /> Make your share card</button>
         <button className="btn" onClick={copyLink} aria-live="polite">
           {copied ? <><CheckIcon /> Link copied</> : <><CopyIcon /> Copy link</>}
         </button>
         {s.year > s.joinedYear && (
           <a className="btn" href={`${demo ? "/demo" : "/wrapped"}?year=${s.year - 1}`}><HistoryIcon /> See {s.year - 1}</a>
         )}
+      </div>
+      <div className="actions">
+        <button className="btn invisible" onClick={nav.restart}><SyncIcon /> Watch again</button>
+        <a className="btn invisible" href="/"><HomeIcon /> Back to home</a>
         {!demo && <a className="btn invisible" href="/api/auth/signout" onClick={clearCachedStats}><SignOutIcon /> Sign out</a>}
       </div>
       {error && <p className="flash" role="alert">{error}</p>}
-      <p className="small"><a className="link" href="/privacy">Privacy policy</a></p>
+      <p className="small"><a className="link" href="/privacy">Privacy policy</a> · <a className="link" href="/cookies">Cookie policy</a></p>
     </>
   );
 }
 
-function buildSlides(s: Stats, guess: Guess, demo?: boolean): Slide[] {
+// The last slide: pick a design and a size, see it, then share or download it.
+function CardSlide({ s, demo }: { s: Stats; demo?: boolean }) {
+  const [theme, setTheme] = useState(CARD_THEMES[0].id);
+  const [size, setSize] = useState(CARD_SIZES[0].id);
+  const [preview, setPreview] = useState<{ key: string; url: string } | null>(null);
+  const [busy, setBusy] = useState<"" | "share" | "download">("");
+  const [error, setError] = useState("");
+  // Cards already drawn this visit, so flipping back to a design is instant and saving reuses it.
+  const made = useRef(new Map<string, Promise<Blob | null>>());
+  const key = `${theme}:${size}`;
+  const z = CARD_SIZES.find((x) => x.id === size) ?? CARD_SIZES[0];
+  const fileName = `year-in-review-${s.year}-${size}-${theme}.png`;
+
+  // Draw the card from the stats this page already has (no GitHub requests).
+  // The demo card is a plain GET; real cards are POSTed and only drawn for the signed-in user.
+  const getCard = useCallback((t: string, sz: string) => {
+    const k = `${t}:${sz}`;
+    let p = made.current.get(k);
+    if (!p) {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const q = `year=${s.year}&size=${sz}&theme=${t}&tz=${encodeURIComponent(tz)}`;
+      p = (demo
+        ? fetch(`/api/card?demo=1&${q}`)
+        : fetch(`/api/card?${q}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s) })
+      ).then((res) => {
+        if (res.ok) return res.blob();
+        setError(res.status === 401 ? "Your session ran out. Sign in again to make your card." : "Could not make your card. Try again in a minute.");
+        made.current.delete(k);
+        return null;
+      }).catch(() => {
+        made.current.delete(k);
+        setError("Could not make your card. Check your connection and try again.");
+        return null;
+      });
+      made.current.set(k, p);
+    }
+    return p;
+  }, [s, demo]);
+
+  useEffect(() => {
+    let live = true;
+    setError("");
+    getCard(theme, size).then((blob) => {
+      if (live && blob) setPreview((old) => {
+        if (old) URL.revokeObjectURL(old.url);
+        return { key: `${theme}:${size}`, url: URL.createObjectURL(blob) };
+      });
+    });
+    return () => { live = false; };
+  }, [theme, size, getCard]);
+
+  async function run(kind: "share" | "download") {
+    setBusy(kind);
+    setError("");
+    try {
+      const blob = await getCard(theme, size);
+      if (!blob) return;
+      const file = new File([blob], fileName, { type: "image/png" });
+      if (kind === "share" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `My ${s.year} on GitHub`, url: location.origin });
+      } else {
+        const href = URL.createObjectURL(blob);
+        Object.assign(document.createElement("a"), { href, download: file.name }).click();
+        setTimeout(() => URL.revokeObjectURL(href), 1000);
+      }
+    } catch {
+      /* user closed the share sheet */
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <div className="studio" data-own-keys>
+      <div className="studio-preview">
+        {preview && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview.url} alt={`Your ${z.label.toLowerCase()} card in the ${theme} design`} className={preview.key === key ? "" : "stale"} />
+        )}
+        {preview?.key !== key && !error && <span className="label studio-wait" role="status">Drawing your card…</span>}
+      </div>
+
+      <div className="studio-controls">
+        <h2 className="mid">Make it yours.</h2>
+        <fieldset>
+          <legend>Design</legend>
+          <div className="swatches">
+            {CARD_THEMES.map((t) => (
+              <label key={t.id} className="swatch">
+                <input type="radio" name="card-theme" value={t.id} checked={theme === t.id} onChange={() => setTheme(t.id)} />
+                <span style={{ background: t.canvas, borderColor: t.border }} aria-hidden>
+                  {t.levels.slice(1).map((c) => <i key={c} style={{ background: c }} />)}
+                </span>
+                <b>{t.label}</b>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Size</legend>
+          <div className="sizes">
+            {CARD_SIZES.map((x) => (
+              <label key={x.id} className="size">
+                <input type="radio" name="card-size" value={x.id} checked={size === x.id} onChange={() => setSize(x.id)} />
+                <span>
+                  <i style={{ aspectRatio: `${x.width} / ${x.height}` }} aria-hidden />
+                  <b>{x.label}</b>
+                  <small className="num">{x.width} × {x.height}</small>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="small">{z.hint}.</p>
+        </fieldset>
+        <div className="actions">
+          <button className="btn primary" onClick={() => run("share")} disabled={!!busy}>
+            <ShareIcon /> {busy === "share" ? "Making your card…" : "Share your card"}
+          </button>
+          <button className="btn" onClick={() => run("download")} disabled={!!busy}>
+            <DownloadIcon /> {busy === "download" ? "Making it…" : "Download PNG"}
+          </button>
+          <a className="btn invisible" href="/"><HomeIcon /> Back to home</a>
+        </div>
+        {error && <p className="flash" role="alert">{error}</p>}
+      </div>
+    </div>
+  );
+}
+
+function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] {
   const slides: Slide[] = [
     {
       accent: "var(--green-4)",
@@ -447,7 +531,7 @@ function buildSlides(s: Stats, guess: Guess, demo?: boolean): Slide[] {
             ))}
           </h1>
           <p className="lede">Every year leaves a trail of green squares. This is the story of yours.</p>
-          <p className="small">Tap the right side to keep going, the left side to go back. Arrow keys work too.</p>
+          <p className="small">Tap the right side to keep going, the left side to go back. Arrow keys work too, and Esc takes you home.</p>
         </>
       ),
     },
@@ -614,12 +698,14 @@ function buildSlides(s: Stats, guess: Guess, demo?: boolean): Slide[] {
         </>
       ),
     },
-    { accent: "var(--green-4)", energy: 3, sfx: (e) => e.confetti(), body: <Summary s={s} demo={demo} /> },
+    { accent: "var(--green-4)", energy: 3, sfx: (e) => e.confetti(), body: <Summary s={s} demo={demo} nav={nav} /> },
+    { accent: "var(--accent)", energy: 2, wide: true, body: <CardSlide s={s} demo={demo} /> },
   );
   return slides;
 }
 
 export default function Story({ stats, demo }: { stats: Stats; demo?: boolean }) {
+  const router = useRouter();
   const [i, setI] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1); // which way the next slide enters from
   const [pick, setPick] = useState<string | null>(null);
@@ -655,7 +741,9 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
   }, [go]);
   useEffect(() => () => clearTimeout(advance.current), []);
 
-  const slides = buildSlides(stats, { pick, choose }, demo);
+  // The summary is never the last slide, so "next" from it can't run past the end.
+  const nav: Nav = { next: () => go(1), restart: () => { setDir(-1); setI(0); } };
+  const slides = buildSlides(stats, { pick, choose }, nav, demo);
   const last = slides.length - 1;
   lastRef.current = last;
   const slidesRef = useRef(slides);
@@ -718,6 +806,9 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return router.push("/");
+      // The card slide's pickers use the arrow keys themselves.
+      if (e.target instanceof Element && e.target.closest("[data-own-keys] input")) return;
       if (e.key === " ") {
         // A focused button or link already acts on space by itself; moving here too would skip a slide.
         if (e.target instanceof Element && e.target.closest("button, a")) return;
@@ -730,7 +821,7 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, toggleSound]);
+  }, [go, toggleSound, router]);
 
   // Screen readers: move focus to each new slide so its content is read, and announce the position.
   const sectionRef = useRef<HTMLElement>(null);
@@ -762,8 +853,11 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
         >
           {muted ? <MuteIcon size={16} /> : <UnmuteIcon size={16} />}
         </button>
+        <a className="sound-toggle" href="/" aria-label="Close and go back to home (Esc)" title="Back to home (Esc)">
+          <XIcon size={16} />
+        </a>
       </div>
-      <section key={i} ref={sectionRef} tabIndex={-1} className="slide" data-dir={dir > 0 ? "next" : "prev"} aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`}>{slide.body}</section>
+      <section key={i} ref={sectionRef} tabIndex={-1} className={`slide${slide.wide ? " wide" : ""}`} data-dir={dir > 0 ? "next" : "prev"} aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`}>{slide.body}</section>
       {/* Mouse clicks don't focus the tap zones, so space keeps meaning "next" afterwards. */}
       {i > 0 && <button className="hit prev" aria-label="Previous slide" onMouseDown={(e) => e.preventDefault()} onClick={() => go(-1)} />}
       {i < last && <button className="hit next" aria-label="Next slide" onMouseDown={(e) => e.preventDefault()} onClick={() => go(1)} />}
