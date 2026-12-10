@@ -189,7 +189,11 @@ export function backgroundLayers(bg: string, t: CardTheme): { image?: string; si
         ].join(", "),
       };
     case "dots":
-      return { image: `radial-gradient(circle, ${alpha(t.muted, light ? 0.4 : 0.34)} 2.2px, ${alpha(t.canvas, 0)} 2.8px)`, size: "30px 30px" };
+      // Stops in percent of the tile, not px: Satori ignores px stops in a radial gradient and draws nothing.
+      return {
+        image: `radial-gradient(circle closest-side, ${alpha(t.muted, light ? 0.5 : 0.45)} 0%, ${alpha(t.muted, light ? 0.5 : 0.45)} 18%, ${alpha(t.canvas, 0)} 26%)`,
+        size: "30px 30px",
+      };
     case "gradient":
       return {
         image: `linear-gradient(150deg, ${t.canvas} 0%, ${t.canvas} 30%, ${alpha(t.levels[1], light ? 0.7 : 1)} 100%)`,

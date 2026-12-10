@@ -407,7 +407,7 @@ function BackdropTile({ id, theme: t }: { id: string; theme: CardTheme }) {
   return (
     <span
       aria-hidden
-      style={{ backgroundColor: t.canvas, borderColor: t.border, backgroundImage: image, backgroundSize: size ? "9px 9px" : undefined, backgroundRepeat: size ? "repeat" : "no-repeat" }}
+      style={{ backgroundColor: t.canvas, borderColor: t.border, backgroundImage: image, backgroundSize: size ? "11px 11px" : undefined, backgroundRepeat: size ? "repeat" : "no-repeat" }}
     >
       {id === "squares" && TILE_SQUARES.map((l, k) => <i key={k} style={{ background: alpha(t.levels[l], l ? 0.6 : 0.9) }} />)}
     </span>

@@ -31,6 +31,8 @@ test("every background works with every design", () => {
       // Plain draws nothing; squares is drawn as shapes by the card route, not as a CSS layer.
       if (b.id === "plain" || b.id === "squares") assert.equal(image, undefined, `${t.id}/${b.id}`);
       else assert.ok(image && !image.includes("NaN") && !image.includes("undefined"), `${t.id}/${b.id}`);
+      // Satori ignores px stops in radial gradients (the dots vanished), so gradients use percent stops only.
+      if (image) assert.ok(!/\d px\b|\dpx\b/.test(image), `${t.canvas}/${b.id}: px stop in ${image}`);
       // Satori fails on an undefined backgroundSize, so only tiled patterns may set one.
       if (size !== undefined) assert.equal(b.id, "dots");
     }
