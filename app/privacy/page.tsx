@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Privacy policy · GitHub Wrapped",
-  description: "What GitHub Wrapped reads, what it keeps, and how to remove its access.",
+  title: `Privacy policy · ${SITE_NAME}`,
+  description: `What ${SITE_NAME} reads, what it keeps, and how to remove its access.`,
 };
 
 // Where people can reach you about privacy. Leave empty to hide the contact section.
@@ -14,15 +15,15 @@ const UPDATED = "December 9, 2026";
 export default function PrivacyPage() {
   return (
     <main className="doc">
-      <Link className="back" href="/">Back to GitHub Wrapped</Link>
+      <Link className="back" href="/">Back to {SITE_NAME}</Link>
       <h1>Privacy policy</h1>
       <p className="updated">Last updated {UPDATED}</p>
 
       <p>
-        GitHub Wrapped turns your GitHub activity for one year into a short story and a share image.
+        {SITE_NAME} turns your GitHub activity for one year into a short story and a share image.
         It is built to keep as little as possible: there is no database, no analytics and no ads.
       </p>
-      <p>GitHub Wrapped is an independent project. It is not affiliated with or endorsed by GitHub.</p>
+      <p>{SITE_NAME} is an independent project. It is not affiliated with or endorsed by GitHub.</p>
 
       <h2>What we read from GitHub</h2>
       <p>
@@ -86,7 +87,7 @@ export default function PrivacyPage() {
         <li>Sign out from the last slide of your Wrapped. This deletes the session cookie from your browser.</li>
         <li>
           To revoke the app completely, open GitHub, go to Settings, then Applications, then Authorized OAuth
-          Apps, and revoke GitHub Wrapped. The access token stops working straight away.
+          Apps, and revoke {SITE_NAME}. The access token stops working straight away.
         </li>
       </ul>
       <p>Since we store nothing about you, there is nothing else to delete.</p>

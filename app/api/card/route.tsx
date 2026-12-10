@@ -1,20 +1,14 @@
 import { ImageResponse } from "next/og";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { fetchWrapped, getGitHubToken, parseYear } from "@/lib/github";
 import {
   WEEKDAYS, capitalize, clockPersona, compareLabel, computeStats, formatHour, localHours, peakHour, safeTimeZone,
 } from "@/lib/stats";
 import { demoExtras, demoRaw } from "@/lib/demo";
+import { imageFonts } from "@/lib/fonts";
+import { SITE_NAME, siteHost } from "@/lib/site";
 
 export const runtime = "nodejs";
 
-const fontFile = (pkg: string, file: string) => readFile(path.join(process.cwd(), "node_modules/@fontsource", pkg, "files", file));
-const fonts = Promise.all([
-  fontFile("mona-sans", "mona-sans-latin-400-normal.woff"),
-  fontFile("mona-sans", "mona-sans-latin-800-normal.woff"),
-]);
-// No Monaspace here: Satori can't parse its contextual-alternates tables ("lookupType 6").
 
 // GitHub dark palette, same tokens as globals.css.
 const C = {
@@ -58,7 +52,9 @@ export async function GET(req: Request) {
       return new Response(expired ? "Sign in again" : "GitHub did not answer", { status: expired ? 401 : 502 });
     }
   }
-  const [[regular, bold], avatar] = await Promise.all([fonts, loadAvatar(s.avatarUrl)]);
+  const [fonts, avatar] = await Promise.all([imageFonts(), loadAvatar(s.avatarUrl)]);
+  // Every shared card points back to the site.
+  const host = siteHost(url.host);
 
   // Group days into week columns for the graph.
   const firstWeek = s.days[0]?.week ?? 0;
@@ -165,19 +161,19 @@ export async function GET(req: Request) {
           {grid.map(stat)}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", marginTop: "auto", fontSize: 22, color: C.muted }}>
-          <span>Made with GitHub Wrapped</span>
-          <span>Not affiliated with GitHub</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto" }}>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <span style={{ fontSize: 22, color: C.muted }}>{`Get yours at`}</span>
+            <span style={{ fontSize: 30, fontWeight: 800, color: C.fg }}>{host}</span>
+          </div>
+          <span style={{ fontSize: 20, color: C.muted }}>{`${SITE_NAME}. Not affiliated with GitHub.`}</span>
         </div>
       </div>
     ),
     {
       width: 1080,
       height: 1350,
-      fonts: [
-        { name: "Mona Sans", data: regular, weight: 400, style: "normal" },
-        { name: "Mona Sans", data: bold, weight: 800, style: "normal" },
-      ],
+      fonts,
       // Real cards hold personal data: never cache. Demo cards are the same for everyone, so let the CDN keep them.
       headers: { "Cache-Control": demo ? "public, max-age=3600, s-maxage=86400" : "private, no-store" },
     },

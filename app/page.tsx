@@ -2,6 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { auth, signIn } from "@/auth";
 import Graph from "@/components/Graph";
+import { SITE_NAME } from "@/lib/site";
 import { demoRaw } from "@/lib/demo";
 import { computeStats } from "@/lib/stats";
 
@@ -15,7 +16,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
   return (
     <main className="landing">
-      <header className="wordmark">GitHub Wrapped</header>
+      <header className="wordmark">{SITE_NAME}</header>
 
       <div className="landing-main">
         <h1 className="words">
@@ -28,7 +29,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
         {error && <p className="error">Sign in did not finish. Try again.</p>}
         <div className="row">
           {session ? (
-            <Link className="btn primary large" href="/wrapped">Open my Wrapped</Link>
+            <Link className="btn primary large" href="/wrapped">Open my year</Link>
           ) : (
             <form action={async () => { "use server"; await signIn("github", { redirectTo: "/wrapped" }); }}>
               <button className="btn primary large" type="submit">Sign in with GitHub</button>
