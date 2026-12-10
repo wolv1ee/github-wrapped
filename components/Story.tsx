@@ -1,5 +1,8 @@
 "use client";
 
+// The code font is only loaded where it is used: handles and repo names here, code on the policy pages.
+import "@fontsource/monaspace-neon/400.css";
+
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {

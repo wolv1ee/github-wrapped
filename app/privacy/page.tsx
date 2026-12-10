@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import "@fontsource/monaspace-neon/400.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import { SITE_NAME } from "@/lib/site";
 

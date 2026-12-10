@@ -124,8 +124,9 @@ body:has(.landing) {
     var(--canvas);
   background-repeat: no-repeat;
 }
-/* The fanned cards and their glow may lean past the edge on phones; never let them scroll the page sideways. */
-.landing { overflow-x: clip; }
+/* The fanned cards and their glow may lean past the content column; let them, but never let them scroll the
+   page sideways. Clipping on the body cuts at the screen edge, so wide screens show the whole hand of cards. */
+body:has(.landing) { overflow-x: clip; }
 .landing-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.95rem; }
 
 /* Headline and buttons on the left, the fanned cards on the right. */

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import "@fontsource/monaspace-neon/400.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import { CookieSettings } from "@/components/CookieChoice";
-import { getConsent } from "@/lib/consent";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -21,8 +21,7 @@ const rows: [string, string, string][] = [
   ["authjs.state, authjs.pkce.code_verifier", "Short lived safety checks for the round trip to GitHub.", "15 minutes"],
 ];
 
-export default async function CookiesPage() {
-  const consent = await getConsent();
+export default function CookiesPage() {
   return (
     <main className="doc">
       <SmoothScroll />
@@ -36,7 +35,7 @@ export default async function CookiesPage() {
       </p>
 
       <h2>Your choice</h2>
-      <CookieSettings consent={consent} />
+      <CookieSettings />
 
       <h2>What each choice does</h2>
       <ul>

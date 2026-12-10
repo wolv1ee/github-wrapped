@@ -1,40 +1,23 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { SparkleFillIcon } from "@primer/octicons-react";
+import Image from "next/image";
 import SmoothScroll from "@/components/SmoothScroll";
-import { getConsent } from "@/lib/consent";
-import { auth, signIn } from "@/auth";
+import { FAN, FAN_PIXELS, sampleYear as getSampleYear } from "@/lib/fan";
+import HomeCta from "@/components/HomeCta";
 import { SITE_NAME } from "@/lib/site";
 import { demoExtras, demoRaw } from "@/lib/demo";
 import { MONTHS, WEEKDAYS, clockPersona, computeStats, formatHour, localHours, peakHour, prettyDate } from "@/lib/stats";
 
-// Sign in sets cookies, so it only starts after the visitor accepted them.
-async function startSignIn() {
-  "use server";
-  if ((await getConsent()) !== "accepted") redirect("/?cookies=needed");
-  await signIn("github", { redirectTo: "/wrapped" });
-}
+// Static: built once and served from the CDN. Everything that depends on the visitor (signed in or not, the
+// cookie choice, sign-in notices) is worked out in the browser by HomeCta. Rebuilt daily so the sample year
+// moves on by itself in the new year.
+export const revalidate = 86400;
 
-// The cards fanned out next to the headline (back left, front, back right). Each one differs in every way the
-// picker allows, plus a different sample year, so they never look like copies: background, squares, style,
-// size and numbers.
-const FAN: { squares: string; color: string; bg: string; size: "story" | "post" | "square"; yearsBack: number }[] = [
-  { squares: "grape", color: "ff7eb6", bg: "glow", size: "story", yearsBack: 2 },
-  { squares: "green", color: "0d1117", bg: "squares", size: "post", yearsBack: 0 },
-  { squares: "ocean", color: "f5b82e", bg: "dots", size: "square", yearsBack: 1 },
-];
-const FAN_SIZE = { story: [1080, 1920], post: [1080, 1350], square: [1080, 1080] } as const;
-// Relative heights, so a tall story and a short square look about as big as the post in front.
-const FAN_HEIGHT = { story: 1.12, post: 1, square: 0.8 } as const;
-
-export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string; cookies?: string }> }) {
-  const [session, consent, params] = await Promise.all([auth(), getConsent(), searchParams]);
-  const { error } = params;
-
+export default function Home() {
   // A full sample year from the demo data. Every line on the sample slides below is worked out from it,
   // like the real story.
-  const sampleYear = new Date().getUTCFullYear() - 1;
+  const sampleYear = getSampleYear();
   const sample = computeStats(demoRaw(sampleYear), sampleYear, demoExtras(sampleYear));
   // Server-drawn, so pick a fixed zone for the sample's peak hour.
   const hours = localHours(sample.commitTimes, "UTC");
@@ -91,22 +74,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
     },
   ];
 
-  const cta = session ? (
-    <Link className="btn primary large" href="/wrapped">Open my year</Link>
-  ) : consent !== "rejected" ? (
-    <form action={startSignIn}>
-      <button className="btn primary large" type="submit">Sign in with GitHub</button>
-    </form>
-  ) : null;
-
-  const notice = consent === "rejected" ? (
-    <p className="flash notice">
-      You rejected cookies, and sign in needs one to remember you. <Link className="link" href="/cookies">Change your choice</Link> to sign in, or watch the demo.
-    </p>
-  ) : params.cookies === "needed" && consent !== "accepted" ? (
-    <p className="flash notice">Accept cookies in the banner below to sign in.</p>
-  ) : null;
-
   return (
     <main className="landing">
       <SmoothScroll />
@@ -129,25 +96,24 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
             Sign in and watch your contributions, streaks, languages and peak coding hour play out slide by slide.
             At the end, make a card to share in any color you like.
           </p>
-          {error && <p className="error">Sign in did not finish. Try again.</p>}
-          {notice}
-          <div className="row">
-            {cta}
-            <Link className="btn large" href="/demo">See a demo</Link>
-          </div>
+          <HomeCta />
           <p className="fine">Reads your public profile and contribution counts only. Nothing is saved on our side.</p>
         </div>
-        {/* Three real demo cards, each in its own colors, drawn by the same route as yours, on a glow that mixes them. */}
+        {/* Three real demo cards, drawn at build time (app/fan) and served resized as WebP by next/image,
+            on a glow that mixes their colors. The front one loads first. */}
         <div className="fan" role="img" aria-label="Three sample share cards: a pink story, a dark post and a yellow square">
           {FAN.map((c, k) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              key={c.squares}
-              src={`/api/card?demo=1&year=${sampleYear - c.yearsBack}&size=${c.size}&squares=${c.squares}&color=${c.color}&bg=${c.bg}&tz=UTC`}
-              width={FAN_SIZE[c.size][0]}
-              height={FAN_SIZE[c.size][1]}
+            <Image
+              key={c.id}
+              src={`/fan/${c.id}`}
+              width={FAN_PIXELS[c.size][0]}
+              height={FAN_PIXELS[c.size][1]}
+              sizes="(max-width: 899px) 45vw, 300px"
+              loading="eager"
+              preload={k === 1}
+              fetchPriority={k === 1 ? "high" : "auto"}
               alt=""
-              style={{ ["--k" as string]: k - 1, ["--h" as string]: FAN_HEIGHT[c.size], aspectRatio: `${FAN_SIZE[c.size][0]} / ${FAN_SIZE[c.size][1]}` }}
+              style={{ ["--k" as string]: k - 1, ["--h" as string]: c.height, aspectRatio: `${FAN_PIXELS[c.size][0]} / ${FAN_PIXELS[c.size][1]}` }}
             />
           ))}
         </div>

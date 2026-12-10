@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
       "./node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-700-normal.woff",
     ],
   },
+  // next/image only resizes the homepage's prebuilt demo cards (app/fan), with no query strings, at one quality.
+  images: {
+    localPatterns: [{ pathname: "/fan/**", search: "" }],
+    qualities: [75],
+  },
   // Basic hardening for every page: no framing (stops clickjacking on the sign-in button),
   // no MIME sniffing, and no full URLs leaked to other sites.
   async headers() {

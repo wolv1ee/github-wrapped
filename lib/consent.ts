@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 
+// The name and values are shared with the browser side (lib/consent-client.ts), which reads the same cookie.
 export const CONSENT_COOKIE = "gw-consent";
 export type Consent = "accepted" | "rejected" | null;
 

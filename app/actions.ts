@@ -1,8 +1,16 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { signOut } from "@/auth";
-import { CONSENT_COOKIE } from "@/lib/consent";
+import { redirect } from "next/navigation";
+import { signIn, signOut } from "@/auth";
+import { CONSENT_COOKIE, getConsent } from "@/lib/consent";
+
+// Sign in sets cookies, so it only starts after the visitor accepted them (checked here on the server,
+// whatever the page showed).
+export async function startSignIn() {
+  if ((await getConsent()) !== "accepted") redirect("/?cookies=needed");
+  await signIn("github", { redirectTo: "/wrapped" });
+}
 
 // Saves the cookie choice for 180 days (stated on the cookie policy page: change both together).
 // Rejecting also signs the visitor out, which removes every Auth.js cookie, so only this one is left.
