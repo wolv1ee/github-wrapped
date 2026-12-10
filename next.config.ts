@@ -5,11 +5,11 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/card": [
       "./node_modules/@fontsource/mona-sans/files/mona-sans-latin-{400,800}-normal.woff",
-      "./node_modules/@fontsource/hubot-sans/files/hubot-sans-latin-{800,900}-normal.woff",
+      "./node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-700-normal.woff",
     ],
     "/opengraph-image": [
       "./node_modules/@fontsource/mona-sans/files/mona-sans-latin-{400,800}-normal.woff",
-      "./node_modules/@fontsource/hubot-sans/files/hubot-sans-latin-{800,900}-normal.woff",
+      "./node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-700-normal.woff",
     ],
   },
   // Basic hardening for every page: no framing (stops clickjacking on the sign-in button),

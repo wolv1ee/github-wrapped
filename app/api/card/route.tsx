@@ -36,18 +36,6 @@ async function loadAvatar(src: string) {
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-// Display text: Hubot Sans for letters, Mona Sans for digits (Hubot's zero has a bar through it, which
-// reads like code). The parent must be display: flex (with flexWrap: wrap); spaces are kept, and text still
-// wraps, with whiteSpace: pre-wrap. Plain "pre" would run long names and languages off the card.
-function D({ text }: { text: string }) {
-  return (
-    <>
-      {text.split(/(\d+)/).filter(Boolean).map((part, k) => (
-        <span key={k} style={{ whiteSpace: "pre-wrap", ...(/^\d/.test(part) ? { fontFamily: "Mona Sans", fontWeight: 800 } : {}) }}>{part}</span>
-      ))}
-    </>
-  );
-}
 const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 const options = (url: URL) => ({
   size: pickSize(url.searchParams.get("size") ?? url.searchParams.get("format")),
@@ -184,7 +172,7 @@ function StatGrid({ facts, cols, theme, label, value, pad, fill }: { facts: Fact
           }}
         >
           <div style={{ fontSize: label, color: theme.muted }}>{l}</div>
-          <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Hubot Sans", fontSize: value, fontWeight: 800, lineHeight: 1.15, letterSpacing: -0.3 }}><D text={v} /></div>
+          <div style={{ fontFamily: "Instrument Sans", fontSize: value, fontWeight: 700, lineHeight: 1.15, letterSpacing: -0.3 }}>{v}</div>
         </div>
       ))}
     </div>
@@ -211,7 +199,7 @@ function Who({ s, avatar, theme, a, name, login }: { s: Stats; avatar: string | 
         <img src={avatar} width={a} height={a} style={{ borderRadius: 999, border: `2px solid ${theme.border}` }} alt="" />
       )}
       <div style={{ display: "flex", flexDirection: "column" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Hubot Sans", fontSize: name, fontWeight: 800 }}><D text={s.name} /></div>
+        <div style={{ fontFamily: "Instrument Sans", fontSize: name, fontWeight: 700 }}>{s.name}</div>
         <div style={{ fontSize: login, color: theme.muted }}>{s.login}</div>
       </div>
     </div>
@@ -280,8 +268,8 @@ function Tall({ s, o, avatar }: { s: Stats; o: Options; avatar: string | null })
       <Backdrop weeks={weeks} o={o} />
       <Who s={s} avatar={avatar} theme={C} a={story ? 104 : 88} name={story ? 46 : 40} login={story ? 32 : 28} />
 
-      <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Hubot Sans", fontSize: story ? 52 : square ? 40 : 44, fontWeight: 800, marginTop: story ? 56 : square ? 36 : 48, letterSpacing: -0.5 }}><D text={`My ${s.year} on GitHub`} /></div>
-      <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Hubot Sans", fontSize: story ? 230 : square ? 150 : 184, fontWeight: 800, lineHeight: 0.95, letterSpacing: -4, marginTop: 4 }}><D text={fmt(s.total)} /></div>
+      <div style={{ fontFamily: "Instrument Sans", fontSize: story ? 52 : square ? 40 : 44, fontWeight: 700, marginTop: story ? 56 : square ? 36 : 48, letterSpacing: -0.5 }}>{`My ${s.year} on GitHub`}</div>
+      <div style={{ fontFamily: "Instrument Sans", fontSize: story ? 230 : square ? 150 : 184, fontWeight: 700, lineHeight: 0.95, letterSpacing: -4, marginTop: 4 }}>{fmt(s.total)}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 20, marginTop: square ? 18 : 26 }}>
         <span style={{ fontSize: story ? 38 : 32, color: C.muted }}>contributions</span>
         {vs && (
@@ -345,8 +333,8 @@ function Wide({ s, o, avatar }: { s: Stats; o: Options; avatar: string | null })
 
       <div style={{ display: "flex", alignItems: "flex-end", gap: u(32), marginTop: u(18) }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Hubot Sans", fontSize: u(26), fontWeight: 800, letterSpacing: -0.5 }}><D text={`My ${s.year} on GitHub`} /></div>
-          <div style={{ display: "flex", flexWrap: "wrap", fontFamily: "Hubot Sans", fontSize: u(108), fontWeight: 800, lineHeight: 0.95, letterSpacing: -3 * k }}><D text={fmt(s.total)} /></div>
+          <div style={{ fontFamily: "Instrument Sans", fontSize: u(26), fontWeight: 700, letterSpacing: -0.5 }}>{`My ${s.year} on GitHub`}</div>
+          <div style={{ fontFamily: "Instrument Sans", fontSize: u(108), fontWeight: 700, lineHeight: 0.95, letterSpacing: -3 * k }}>{fmt(s.total)}</div>
           <div style={{ display: "flex", alignItems: "center", gap: u(12), marginTop: u(8) }}>
             <span style={{ fontSize: u(20), color: C.muted }}>contributions</span>
             {vs && (

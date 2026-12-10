@@ -29,6 +29,10 @@ const glowPartner = (accent: string, i: number) => {
 const fmt = (n: number) => n.toLocaleString("en-US");
 const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
 
+// The big answer on each slide is sized to fit its longest word (see .big in globals.css), so words like
+// "TypeScript" or "Wednesdays." shrink to fit instead of breaking in the middle.
+const fit = (text: string) => ({ ["--chars" as string]: Math.max(5, ...text.split(/\s+/).map((w) => w.length)) });
+
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function useCountUp(target: number, ms = 1600, delay = 0) {
@@ -123,7 +127,7 @@ function TotalSlide({ s }: { s: Stats }) {
   return (
     <>
       <p className="lead-in">{thisYear ? "So far this year, you have made" : "By the end of it, you had made"}</p>
-      <p className="big num">{fmt(n)}</p>
+      <p className="big num" style={fit(fmt(s.total))}>{fmt(n)}</p>
       <p className="lede">{s.total === 0 ? "contributions. A quiet one." : "contributions."}</p>
       <Graph
         days={s.days}
@@ -202,7 +206,7 @@ function CompareSlide({ s }: { s: Stats }) {
   return (
     <>
       <p className="lead-in">{lead}</p>
-      <p className="big num">{big}</p>
+      <p className="big num" style={fit(typeof big === "string" ? big : `+${fmt(pct)}%`)}>{big}</p>
       <p className="lede">{lede}</p>
       <ul className="box rows">
         {rows.map(([y, v], k) => (
@@ -228,7 +232,7 @@ function HourSlide({ s }: { s: Stats }) {
   return (
     <>
       <p className="lead-in">And the time of day? Most of your commits landed around</p>
-      <h2 className="big">{formatHour(peak)}.</h2>
+      <h2 className="big" style={fit(`${formatHour(peak)}.`)}>{formatHour(peak)}.</h2>
       <p className="lede">You’re {who.title}. {who.line}</p>
       <ColumnChart values={hours} labels={labels} highlight={peak} label={`Commits by hour of the day. Most around ${formatHour(peak)}.`} />
       <p className="small">Based on {plural(s.hourSample, "commit")} to your public repositories, in your current time zone.</p>
@@ -248,7 +252,7 @@ function PrSlide({ s }: { s: Stats }) {
   return (
     <>
       <p className="lead-in">You opened</p>
-      <p className="big num"><CountUp value={p.opened} ms={900} delay={200} /></p>
+      <p className="big num" style={fit(fmt(p.opened))}><CountUp value={p.opened} ms={900} delay={200} /></p>
       <p className="lede">{p.opened === 1 ? "pull request." : "pull requests."} {mergedLine}</p>
       {p.biggest && (
         <div className="box pr-card">
@@ -301,7 +305,7 @@ function RevealSlide({ s, pick }: { s: Stats; pick: string | null }) {
   return (
     <>
       <p className="lead-in">{lead}</p>
-      <h2 className="big"><Scramble text={top.name} /></h2>
+      <h2 className="big" style={fit(top.name)}><Scramble text={top.name} /></h2>
       <p className="lede">Roughly {Math.round(top.share * 100)}% of your commits were in {top.name}.</p>
       <div className="box langs-box">
         <div className="lang-bar reveal" aria-hidden>
@@ -621,7 +625,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
       body: (
         <>
           <p className="handle mono">@{s.login}</p>
-          <h1 className="big words">
+          <h1 className="big words" style={fit(`Your ${s.year} on GitHub`)}>
             {`Your ${s.year} on GitHub`.split(" ").map((w, k) => (
               <Fragment key={k}><span style={{ ["--k" as string]: k }}>{w}</span>{" "}</Fragment>
             ))}
@@ -656,7 +660,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
       body: (
         <>
           <p className="lead-in">It started on</p>
-          <h2 className="big">{prettyDate(s.firstDay)}.</h2>
+          <h2 className="big" style={fit(`${prettyDate(s.firstDay)}.`)}>{prettyDate(s.firstDay)}.</h2>
           <p className="lede">That was your first contribution of the year.{arc}</p>
           <ColumnChart values={s.monthTotals} labels={MONTHS.map((m) => m.slice(0, 3))} highlight={s.bestMonth.month} covered={covered} label={`Contributions by month. Biggest month: ${MONTHS[s.bestMonth.month]}.`} />
           <p className="small">{MONTHS[s.bestMonth.month]} was your biggest month, with {plural(s.bestMonth.count, "contribution")}.{quiet}</p>
@@ -697,7 +701,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
         <>
           <span className="slide-icon flicker" style={{ color: "var(--attention)" }}><FlameIcon size={32} /></span>
           <p className="lead-in">{one ? "Your longest run was" : `In ${MONTHS[Number(s.longestStreak.start.slice(5, 7)) - 1]}, you found your rhythm.`}</p>
-          <p className="big num"><CountUp value={s.longestStreak.length} ms={900} delay={200} /></p>
+          <p className="big num" style={fit(fmt(s.longestStreak.length))}><CountUp value={s.longestStreak.length} ms={900} delay={200} /></p>
           <p className="lede">{one ? "day. Every streak starts with one." : "days in a row without a break. Your longest streak."}</p>
           <div className="streak" aria-hidden>
             {delays.map((d, k) => <i key={k} style={{ animationDelay: `${d}ms` }} />)}
@@ -719,7 +723,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
       body: (
         <>
           <p className="lead-in">If anyone needed you, they knew when to look.</p>
-          <h2 className="big">{WEEKDAYS[topDay]}s.</h2>
+          <h2 className="big" style={fit(`${WEEKDAYS[topDay]}s.`)}>{WEEKDAYS[topDay]}s.</h2>
           <ColumnChart values={s.weekdayTotals} labels={WEEKDAYS.map((d) => d.slice(0, 3))} highlight={topDay} label={`Contributions by day of the week. Most on ${WEEKDAYS[topDay]}s.`} />
           <p className="small">Your biggest single day was {prettyDate(s.busiestDay.date)}, with {plural(s.busiestDay.count, "contribution")}.</p>
         </>
@@ -742,7 +746,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
           body: (
             <>
               <p className="lead-in">{thisYear ? "So far this year" : `In ${s.year}`}, you wrote code in</p>
-              <p className="big num"><CountUp value={s.languageCount} ms={900} delay={200} /></p>
+              <p className="big num" style={fit(fmt(s.languageCount))}><CountUp value={s.languageCount} ms={900} delay={200} /></p>
               <p className="lede">different languages.</p>
               <div className="lang-dots" aria-hidden>
                 {s.languages.map((l, k) => <i key={l.name} style={{ background: l.color, animationDelay: `${500 + k * 90}ms` }} />)}
@@ -785,7 +789,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
         <>
           <span className="slide-icon burst" style={{ color: "var(--done)" }}><SparkleFillIcon size={40} /></span>
           <p className="lead-in">Put it all together and you get</p>
-          <h2 className="big">{s.persona.title}.</h2>
+          <h2 className="big" style={fit(`${s.persona.title}.`)}>{s.persona.title}.</h2>
           <p className="lede">{s.persona.line}</p>
         </>
       ),
