@@ -35,6 +35,7 @@ export type Stats = {
   hourSample: number;
   prHighlights: PrSummary | null; // merged count and biggest PR
   starsGained: number | null; // new stars on your public repos this year
+  starsAtLeast: boolean; // starsGained is a lower bound (see countStarsGained)
 };
 
 const FALLBACK_COLOR = "#8b8fa8";
@@ -151,6 +152,7 @@ export function computeStats(raw: RawYear, year: number, extras: Partial<Extras>
     hourSample: extras.commitTimes?.length ?? 0,
     prHighlights: extras.prs ?? null,
     starsGained: extras.starsGained ?? null,
+    starsAtLeast: extras.starsAtLeast ?? false,
   };
   return { ...base, persona: pickPersona(base) };
 }
@@ -160,13 +162,14 @@ function pickPersona(s: Omit<Stats, "persona">): Stats["persona"] {
   const weekend = (s.weekdayTotals[0] + s.weekdayTotals[6]) / total;
   if (s.total === 0) return { title: "The Lurker", line: "Quiet year. Every repo starts with a first commit." };
   if (s.reviews > s.commits * 0.5 && s.reviews > 20)
-    return { title: "The Reviewer", line: "You made everyone else's code better. The team noticed." };
+    return { title: "The Reviewer", line: "You made everyone else’s code better. The team noticed." };
   if (s.longestStreak.length >= 30)
     return { title: "Streak Machine", line: `${s.longestStreak.length} days without a gap. That is discipline.` };
   if (weekend > 0.35) return { title: "Weekend Warrior", line: "Weekdays are for work. Weekends are for your own projects." };
-  if (s.bestMonth.count / total > 0.3) return { title: "The Sprinter", line: "One huge month of shipping. You go all in." };
+  // One month only stands out once there are a few to compare it with.
+  if (s.monthsCovered >= 3 && s.bestMonth.count / total > 0.3) return { title: "The Sprinter", line: "One huge month of shipping. You go all in." };
   if (s.languages.length >= 5 && s.languages[0].share < 0.5)
-    return { title: "The Polyglot", line: "Five languages and no favorite. You use whatever the job needs." };
+    return { title: "The Polyglot", line: `${s.languageCount} languages and no favorite. You use whatever the job needs.` };
   return { title: "Steady Builder", line: "Consistent, week after week. That is how real projects ship." };
 }
 
@@ -214,6 +217,27 @@ export function compareLabel(s: Pick<Stats, "total" | "prevTotal" | "prevYear">)
   if (change >= 0.05) return { text: `+${pct}% vs ${s.prevYear}`, up: true };
   if (change <= -0.05) return { text: `\u2013${pct}% vs ${s.prevYear}`, up: false }; // en dash: in Mona Sans's latin subset
   return { text: `Steady vs ${s.prevYear}`, up: true };
+}
+
+/** The stars line on the repos slide: "at least" when the count is a lower bound, and the right year. */
+export function starsLine(s: Pick<Stats, "starsGained" | "starsAtLeast" | "year">, thisYear = new Date().getUTCFullYear()) {
+  if (!s.starsGained) return null;
+  const n = s.starsGained;
+  const count = `${s.starsAtLeast ? "at least " : ""}${n.toLocaleString("en-US")} new ${n === 1 ? "star" : "stars"}`;
+  return `Your public repositories picked up ${count} ${s.year === thisYear ? "this year" : `in ${s.year}`}.`;
+}
+
+/**
+ * The card's pull request stat. "57 of 64" only when every PR was looked at; GitHub returns at most
+ * 100, so past that the merged share is of the PRs we saw and the card shows a percentage instead.
+ */
+export function prMergedFact(pr: Stats["prHighlights"], prs: number): [string, string] {
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  if (!pr || pr.opened <= 0) return ["Pull requests", fmt(prs)];
+  // None of them could be looked at, so there's no merged share to show: just the count.
+  if (pr.counted <= 0) return ["Pull requests", fmt(pr.opened)];
+  if (pr.counted >= pr.opened) return ["PRs merged", `${fmt(pr.merged)} of ${fmt(pr.opened)}`];
+  return ["PRs merged", `${Math.round((pr.merged / Math.max(pr.counted, 1)) * 100)}%`];
 }
 
 export const capitalize = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  computeStats, yearShape, compareLabel, peakHour, localHours, safeTimeZone, clockPersona, formatHour,
+  computeStats, yearShape, compareLabel, peakHour, localHours, safeTimeZone, clockPersona, formatHour, starsLine, prMergedFact,
 } from "../lib/stats.ts";
-import { previousRange } from "../lib/github.ts";
+import { countStarsGained, previousRange } from "../lib/github.ts";
 import { fakeYear } from "./helpers.ts";
 
 test("longest streak finds the longest run and its dates", () => {
@@ -115,4 +115,67 @@ test("last year's range: same stretch for the current year, full year otherwise"
   assert.equal(current.to.toISOString().slice(0, 10), "2025-12-09");
   const past = previousRange(2024, now);
   assert.equal(past.to.toISOString().slice(0, 10), "2023-12-31");
+});
+
+test("last year's range on Feb 29 stops at Feb 28 instead of rolling into March", () => {
+  const leap = previousRange(2028, new Date(Date.UTC(2028, 1, 29, 12)));
+  assert.equal(leap.to.toISOString().slice(0, 10), "2027-02-28");
+});
+
+test("the card's PR stat only says 'x of y' when every PR was looked at", () => {
+  assert.deepEqual(prMergedFact({ opened: 64, counted: 64, merged: 57, biggest: null }, 64), ["PRs merged", "57 of 64"]);
+  // 150 opened, only the last 100 looked at: 80 of those merged is 80%, not "80 of 150".
+  assert.deepEqual(prMergedFact({ opened: 150, counted: 100, merged: 80, biggest: null }, 150), ["PRs merged", "80%"]);
+  assert.deepEqual(prMergedFact(null, 12), ["Pull requests", "12"]);
+  // GitHub said 5 were opened but returned none to look at: show the count, not "0%".
+  assert.deepEqual(prMergedFact({ opened: 5, counted: 0, merged: 0, biggest: null }, 5), ["Pull requests", "5"]);
+});
+
+test("stars gained: counts the year, and knows when it is only a lower bound", () => {
+  const star = (d: string) => ({ starredAt: `${d}T12:00:00Z` });
+  const small = [star("2026-03-01"), star("2025-06-01"), star("2024-01-01")];
+  assert.deepEqual(countStarsGained([small], 2025), { count: 1, atLeast: false });
+  // A full page of 100 stars that all came after the year: older 2025 stars were cut off.
+  const busy = Array.from({ length: 100 }, () => star("2026-05-01"));
+  assert.deepEqual(countStarsGained([busy, small], 2025), { count: 1, atLeast: true });
+  // A full page that reaches back before the year saw all of that year's stars.
+  const reachesBack = [...Array.from({ length: 99 }, () => star("2025-05-01")), star("2024-12-31")];
+  assert.deepEqual(countStarsGained([reachesBack], 2025), { count: 99, atLeast: false });
+});
+
+test("the stars line names the right year and says 'at least' when it has to", () => {
+  assert.equal(starsLine({ starsGained: 46, starsAtLeast: false, year: 2026 }, 2026), "Your public repositories picked up 46 new stars this year.");
+  assert.equal(starsLine({ starsGained: 1, starsAtLeast: false, year: 2025 }, 2026), "Your public repositories picked up 1 new star in 2025.");
+  assert.equal(starsLine({ starsGained: 120, starsAtLeast: true, year: 2024 }, 2026), "Your public repositories picked up at least 120 new stars in 2024.");
+  assert.equal(starsLine({ starsGained: 0, starsAtLeast: false, year: 2026 }, 2026), null);
+});
+
+test("one month of data is never called a sprint", () => {
+  const raw = fakeYear(2026, () => 2);
+  const cal = raw.contributionsCollection.contributionCalendar;
+  cal.weeks = cal.weeks
+    .map((w) => ({ contributionDays: w.contributionDays.filter((d) => d.date < "2026-02-01") }))
+    .filter((w) => w.contributionDays.length);
+  const s = computeStats(raw, 2026);
+  assert.equal(s.monthsCovered, 1);
+  assert.notEqual(s.persona.title, "The Sprinter");
+});
+
+test("the polyglot line uses the real language count", () => {
+  // Weekdays only, every other day: no long streak, no weekend work, spread over the year.
+  const raw = fakeYear(2025, (i, date) => {
+    const wd = new Date(date).getUTCDay();
+    return wd > 0 && wd < 6 && i % 2 === 0 ? 1 : 0;
+  });
+  const langs = ["Go", "Rust", "Python", "TypeScript", "Ruby", "Elixir", "Zig"];
+  raw.contributionsCollection.commitContributionsByRepository = [{
+    contributions: { totalCount: 70 },
+    repository: {
+      nameWithOwner: "t/r", url: "", isPrivate: false, stargazerCount: 0, primaryLanguage: null,
+      languages: { totalSize: 700, edges: langs.map((name) => ({ size: 100, node: { name, color: null } })) },
+    },
+  }];
+  const s = computeStats(raw, 2025);
+  assert.equal(s.persona.title, "The Polyglot");
+  assert.match(s.persona.line, /^7 languages/);
 });

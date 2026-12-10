@@ -30,10 +30,10 @@ export default async function OpenGraphImage() {
           <div style={{ display: "flex", flexWrap: "wrap", width: 34, gap: 4 }}>
             {[LEVEL[4], LEVEL[2], LEVEL[3], LEVEL[4]].map((c, k) => <div key={k} style={{ width: 15, height: 15, borderRadius: 3, background: c }} />)}
           </div>
-          <span style={{ fontSize: 30, fontWeight: 800 }}>{SITE_NAME}</span>
+          <span style={{ fontFamily: "Hubot Sans", fontSize: 30, fontWeight: 800 }}>{SITE_NAME}</span>
         </div>
 
-        <div style={{ fontSize: 76, fontWeight: 800, lineHeight: 1.02, letterSpacing: -2, marginTop: 36, maxWidth: 960 }}>
+        <div style={{ fontFamily: "Hubot Sans", fontSize: 76, fontWeight: 800, lineHeight: 1.04, letterSpacing: -1, marginTop: 36, maxWidth: 960 }}>
           Your year on GitHub, told as a story.
         </div>
 

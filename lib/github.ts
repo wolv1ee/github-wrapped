@@ -96,7 +96,13 @@ export type PrSummary = {
   merged: number;
   biggest: { title: string; url: string; repo: string; additions: number; deletions: number } | null; // public repos only
 };
-export type Extras = { prevTotal: number | null; commitTimes: string[]; prs: PrSummary | null; starsGained: number | null };
+export type Extras = {
+  prevTotal: number | null;
+  commitTimes: string[];
+  prs: PrSummary | null;
+  starsGained: number | null;
+  starsAtLeast?: boolean; // true when some of that year's stars were past the 100 we could look at
+};
 
 /** Contributions between two instants (used for "compared with last year"). */
 async function fetchTotal(token: string, from: Date, to: Date) {
@@ -171,15 +177,32 @@ async function fetchStarsGained(token: string, year: number) {
     {},
     true,
   );
+  return countStarsGained(data.viewer.repositories.nodes.map((r) => r.stargazers.edges), year);
+}
+
+/**
+ * Stars given during `year`, from each repo's newest stars (newest first, up to `perRepo` each).
+ * If a repo's oldest star we got is still from that year or later, older stars from that year were cut off,
+ * so the count is only a lower bound (`atLeast`). That happens for popular repos and for past years.
+ */
+export function countStarsGained(repos: { starredAt: string }[][], year: number, perRepo = 100) {
   const y = String(year);
-  return data.viewer.repositories.nodes.reduce((sum, r) => sum + r.stargazers.edges.filter((e) => e.starredAt.startsWith(y)).length, 0);
+  let count = 0;
+  let atLeast = false;
+  for (const stars of repos) {
+    count += stars.filter((e) => e.starredAt.startsWith(y)).length;
+    if (stars.length >= perRepo && stars[stars.length - 1].starredAt.slice(0, 4) >= y) atLeast = true;
+  }
+  return { count, atLeast };
 }
 
 /** Last year's range to compare against: the same stretch of time for the current year, the full year otherwise. */
 export function previousRange(year: number, now = new Date()) {
   const from = new Date(Date.UTC(year - 1, 0, 1));
+  // Feb 29 has no match last year: stop at Feb 28 instead of rolling into March.
+  const lastDay = new Date(Date.UTC(year - 1, now.getUTCMonth() + 1, 0)).getUTCDate();
   const to = year === now.getUTCFullYear()
-    ? new Date(Date.UTC(year - 1, now.getUTCMonth(), now.getUTCDate(), 23, 59, 59))
+    ? new Date(Date.UTC(year - 1, now.getUTCMonth(), Math.min(now.getUTCDate(), lastDay), 23, 59, 59))
     : new Date(Date.UTC(year - 1, 11, 31, 23, 59, 59));
   return { from, to };
 }
@@ -193,13 +216,13 @@ export async function fetchWrapped(token: string, year: number): Promise<{ raw: 
     .slice(0, 10)
     .map((r) => r.repository.nameWithOwner);
   const { from, to } = previousRange(year);
-  const [prevTotal, commitTimes, prs, starsGained] = await Promise.all([
+  const [prevTotal, commitTimes, prs, stars] = await Promise.all([
     year - 1 >= joined ? fetchTotal(token, from, to).catch(() => null) : Promise.resolve(null),
     fetchCommitTimes(token, raw.id, publicRepos, year).catch(() => [] as string[]),
     fetchPrs(token, year).catch(() => null),
     fetchStarsGained(token, year).catch(() => null),
   ]);
-  return { raw, extras: { prevTotal, commitTimes, prs, starsGained } };
+  return { raw, extras: { prevTotal, commitTimes, prs, starsGained: stars?.count ?? null, starsAtLeast: stars?.atLeast ?? false } };
 }
 
 // Reads the GitHub token out of the encrypted Auth.js cookie (server only).

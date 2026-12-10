@@ -97,5 +97,5 @@ export function demoExtras(year: number): Extras {
     merged: 57,
     biggest: { title: "Rewrite the scanner pipeline as streaming workers", url: "https://github.com/octo-dev/threat-scanner", repo: "octo-dev/threat-scanner", additions: 2841, deletions: 1176 },
   };
-  return { prevTotal, commitTimes, prs, starsGained: 46 };
+  return { prevTotal, commitTimes, prs, starsGained: 46, starsAtLeast: false };
 }

@@ -3,20 +3,28 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
-  CalendarIcon, CheckIcon, CodeReviewIcon, CopyIcon, DownloadIcon, HomeIcon, ImageIcon, SyncIcon, XIcon, GitMergeIcon, FlameIcon, GitCommitIcon, GitPullRequestIcon, HistoryIcon,
+  CalendarIcon, CheckIcon, ChevronLeftIcon, CodeReviewIcon, CopyIcon, DownloadIcon, HomeIcon, ImageIcon, SyncIcon, XIcon, GitMergeIcon, FlameIcon, GitCommitIcon, GitPullRequestIcon, HistoryIcon,
   IssueOpenedIcon, LockIcon, MuteIcon, RepoIcon, ShareIcon, SignOutIcon, SparkleFillIcon, StarIcon, UnmuteIcon,
 } from "@primer/octicons-react";
 import { SoundEngine, type Energy } from "@/lib/sound";
 import { clearCachedStats } from "@/lib/cache";
-import { type Stats, MONTHS, WEEKDAYS, clockPersona, compareLabel, formatHour, localHours, peakHour, prettyDate, yearShape } from "@/lib/stats";
+import { type Stats, MONTHS, WEEKDAYS, clockPersona, compareLabel, formatHour, localHours, peakHour, prettyDate, starsLine, yearShape } from "@/lib/stats";
 import Graph from "./Graph";
-import { CARD_SIZES, CARD_THEMES } from "@/lib/card";
+import { CARD_BACKGROUNDS, CARD_COLORS, CARD_SIZES, CARD_SQUARES, type CardTheme, alpha, backgroundLayers, cardLook, colorName, safeColor } from "@/lib/card";
 
 // Each slide sits on the same dark canvas; `accent` is the one supporting color it uses.
 // `energy` sets how many music layers play; `sfx` fires a sound timed to the slide's animation.
 type Slide = { accent: string; energy: Energy; sfx?: (e: SoundEngine) => void; body: ReactNode; wide?: boolean };
 type Guess = { pick: string | null; choose: (name: string) => void };
-type Nav = { next: () => void; restart: () => void };
+type Nav = { next: () => void; prev: () => void; restart: () => void; glow: (colors: [string, string] | null) => void };
+
+// The second color in each slide's background glow: blue, pink, purple and orange in turn, never the slide's own accent,
+// so neighbouring slides mix different colors.
+const GLOW_MIX = ["var(--accent)", "var(--pink)", "var(--done)", "var(--attention)"];
+const glowPartner = (accent: string, i: number) => {
+  const pick = GLOW_MIX[i % GLOW_MIX.length];
+  return pick === accent ? GLOW_MIX[(i + 1) % GLOW_MIX.length] : pick;
+};
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 const plural = (n: number, one: string, many = `${one}s`) => `${fmt(n)} ${n === 1 ? one : many}`;
@@ -221,7 +229,7 @@ function HourSlide({ s }: { s: Stats }) {
     <>
       <p className="lead-in">And the time of day? Most of your commits landed around</p>
       <h2 className="big">{formatHour(peak)}.</h2>
-      <p className="lede">You're {who.title}. {who.line}</p>
+      <p className="lede">You’re {who.title}. {who.line}</p>
       <ColumnChart values={hours} labels={labels} highlight={peak} label={`Commits by hour of the day. Most around ${formatHour(peak)}.`} />
       <p className="small">Based on {plural(s.hourSample, "commit")} to your public repositories, in your current time zone.</p>
     </>
@@ -236,7 +244,7 @@ function PrSlide({ s }: { s: Stats }) {
       ? p.counted === 1 ? "And it got merged." : "Every single one got merged."
       : p.counted < p.opened
         ? `${rate}% of the last ${fmt(p.counted)} got merged.`
-        : `${fmt(p.merged)} got merged. That's ${rate}%.`;
+        : `${fmt(p.merged)} got merged. That’s ${rate}%.`;
   return (
     <>
       <p className="lead-in">You opened</p>
@@ -383,43 +391,85 @@ function Summary({ s, demo, nav }: { s: Stats; demo?: boolean; nav: Nav }) {
         {!demo && <a className="btn invisible" href="/api/auth/signout" onClick={clearCachedStats}><SignOutIcon /> Sign out</a>}
       </div>
       {error && <p className="flash" role="alert">{error}</p>}
-      <p className="small"><a className="link" href="/privacy">Privacy policy</a> · <a className="link" href="/cookies">Cookie policy</a></p>
+      <p className="small doc-links"><a className="link" href="/privacy">Privacy policy</a><a className="link" href="/cookies">Cookie policy</a></p>
     </>
   );
 }
 
+// A small sample of a card background, drawn with the same layers as the card itself.
+const TILE_SQUARES = [3, 1, 0, 2, 0, 4, 1, 0, 2, 0, 3, 1, 0, 1, 0, 2];
+function BackdropTile({ id, theme: t }: { id: string; theme: CardTheme }) {
+  const { image, size } = backgroundLayers(id, t);
+  return (
+    <span
+      aria-hidden
+      style={{ backgroundColor: t.canvas, borderColor: t.border, backgroundImage: image, backgroundSize: size ? "9px 9px" : undefined, backgroundRepeat: size ? "repeat" : "no-repeat" }}
+    >
+      {id === "squares" && TILE_SQUARES.map((l, k) => <i key={k} style={{ background: alpha(t.levels[l], l ? 0.6 : 0.9) }} />)}
+    </span>
+  );
+}
+
 // The last slide: pick a design and a size, see it, then share or download it.
-function CardSlide({ s, demo }: { s: Stats; demo?: boolean }) {
-  const [theme, setTheme] = useState(CARD_THEMES[0].id);
+function CardSlide({ s, demo, nav }: { s: Stats; demo?: boolean; nav: Nav }) {
+  // Squares, color and style combine: the squares choice only changes the graph colors, the color is the
+  // background, the style is drawn on top. The color shows at once; the card is redrawn once you stop dragging.
+  const [squares, setSquares] = useState(CARD_SQUARES[0].id);
+  const [color, setColor] = useState(CARD_COLORS[0]);
+  const [drawColor, setDrawColor] = useState(color);
+  useEffect(() => {
+    const id = setTimeout(() => setDrawColor(color), 300);
+    return () => clearTimeout(id);
+  }, [color]);
+  const design = `${squares}:${drawColor}`;
+  // The last color chosen in the free picker, so its dot keeps showing it.
+  const [picked, setPicked] = useState<string | null>(null);
   const [size, setSize] = useState(CARD_SIZES[0].id);
+  const [bg, setBg] = useState(CARD_BACKGROUNDS[0].id);
   const [preview, setPreview] = useState<{ key: string; url: string } | null>(null);
   const [busy, setBusy] = useState<"" | "share" | "download">("");
   const [error, setError] = useState("");
   // Cards already drawn this visit, so flipping back to a design is instant and saving reuses it.
   const made = useRef(new Map<string, Promise<Blob | null>>());
-  const key = `${theme}:${size}`;
+  const key = `${design}:${size}:${bg}`;
+  const current = useRef(key);
+  current.current = key;
   const z = CARD_SIZES.find((x) => x.id === size) ?? CARD_SIZES[0];
-  const fileName = `year-in-review-${s.year}-${size}-${theme}.png`;
+  const t = cardLook(squares, color);
+  const fileName = `year-in-review-${s.year}-${size}-${squares}-${drawColor.slice(1)}-${bg}.png`;
+
+  // The slide's own background glows in the colors of the card you're making.
+  // Depend on the color strings: the look is a new object on every render. A GitHub background
+  // (dark, dimmed, light) lets the squares light the slide; any other color lights it itself.
+  const { glow } = nav;
+  const plainBase = CARD_COLORS.slice(0, 3).includes(color);
+  const [glowTop, glowMid] = plainBase ? [t.levels[4], t.levels[2]] : [color, t.levels[4]];
+  useEffect(() => {
+    glow([glowTop, glowMid]);
+  }, [glow, glowTop, glowMid]);
+  useEffect(() => () => glow(null), [glow]);
 
   // Draw the card from the stats this page already has (no GitHub requests).
   // The demo card is a plain GET; real cards are POSTed and only drawn for the signed-in user.
-  const getCard = useCallback((t: string, sz: string) => {
-    const k = `${t}:${sz}`;
+  const getCard = useCallback((d: string, sz: string, b: string) => {
+    const k = `${d}:${sz}:${b}`;
     let p = made.current.get(k);
     if (!p) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const q = `year=${s.year}&size=${sz}&theme=${t}&tz=${encodeURIComponent(tz)}`;
+      const [sq, hex] = d.split(":");
+      const q = `year=${s.year}&size=${sz}&squares=${sq}&color=${hex.slice(1)}&bg=${b}&tz=${encodeURIComponent(tz)}`;
       p = (demo
         ? fetch(`/api/card?demo=1&${q}`)
         : fetch(`/api/card?${q}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s) })
       ).then((res) => {
         if (res.ok) return res.blob();
-        setError(res.status === 401 ? "Your session ran out. Sign in again to make your card." : "Could not make your card. Try again in a minute.");
         made.current.delete(k);
+        // Only speak up if this is still the card on screen, not one the person already moved past.
+        if (current.current === k) setError(res.status === 401 ? "Your session ran out. Sign in again to make your card." : "Could not make your card. Try again in a minute.");
         return null;
       }).catch(() => {
         made.current.delete(k);
-        setError("Could not make your card. Check your connection and try again.");
+        if (current.current === k) setError("Could not make your card. Check your connection and try again.");
         return null;
       });
       made.current.set(k, p);
@@ -430,20 +480,25 @@ function CardSlide({ s, demo }: { s: Stats; demo?: boolean }) {
   useEffect(() => {
     let live = true;
     setError("");
-    getCard(theme, size).then((blob) => {
+    getCard(design, size, bg).then((blob) => {
       if (live && blob) setPreview((old) => {
         if (old) URL.revokeObjectURL(old.url);
-        return { key: `${theme}:${size}`, url: URL.createObjectURL(blob) };
+        return { key: `${design}:${size}:${bg}`, url: URL.createObjectURL(blob) };
       });
     });
     return () => { live = false; };
-  }, [theme, size, getCard]);
+  }, [design, size, bg, getCard]);
+
+  // Free the last preview image when leaving the slide.
+  const previewUrl = useRef<string | null>(null);
+  previewUrl.current = preview?.url ?? null;
+  useEffect(() => () => { if (previewUrl.current) URL.revokeObjectURL(previewUrl.current); }, []);
 
   async function run(kind: "share" | "download") {
     setBusy(kind);
     setError("");
     try {
-      const blob = await getCard(theme, size);
+      const blob = await getCard(design, size, bg);
       if (!blob) return;
       const file = new File([blob], fileName, { type: "image/png" });
       if (kind === "share" && navigator.canShare?.({ files: [file] })) {
@@ -465,23 +520,60 @@ function CardSlide({ s, demo }: { s: Stats; demo?: boolean }) {
       <div className="studio-preview">
         {preview && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview.url} alt={`Your ${z.label.toLowerCase()} card in the ${theme} design`} className={preview.key === key ? "" : "stale"} />
+          <img src={preview.url} alt={`Your ${z.label.toLowerCase()} card: ${t.label.toLowerCase()} squares on ${colorName(color).toLowerCase()}, ${bg} style`} className={preview.key === key ? "" : "stale"} />
         )}
         {preview?.key !== key && !error && <span className="label studio-wait" role="status">Drawing your card…</span>}
       </div>
 
       <div className="studio-controls">
         <h2 className="mid">Make it yours.</h2>
+        {/* Only the graph colors change here, shown on the background you picked. */}
         <fieldset>
-          <legend>Design</legend>
+          <legend>Squares</legend>
           <div className="swatches">
-            {CARD_THEMES.map((t) => (
-              <label key={t.id} className="swatch">
-                <input type="radio" name="card-theme" value={t.id} checked={theme === t.id} onChange={() => setTheme(t.id)} />
-                <span style={{ background: t.canvas, borderColor: t.border }} aria-hidden>
-                  {t.levels.slice(1).map((c) => <i key={c} style={{ background: c }} />)}
-                </span>
-                <b>{t.label}</b>
+            {CARD_SQUARES.map((q) => {
+              const look = cardLook(q.id, color);
+              return (
+                <label key={q.id} className="swatch">
+                  <input type="radio" name="card-squares" value={q.id} checked={squares === q.id} onChange={() => setSquares(q.id)} />
+                  <span style={{ background: look.canvas, borderColor: look.border }} aria-hidden>
+                    {look.levels.slice(1).map((c, k) => <i key={k} style={{ background: c }} />)}
+                  </span>
+                  <b>{q.label}</b>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+        {/* The card's background. GitHub's dark, dimmed and light come first. */}
+        <fieldset>
+          <legend>Color</legend>
+          <div className="colors">
+            {CARD_COLORS.map((c) => (
+              <label key={c} className="color-dot" title={colorName(c)}>
+                <input type="radio" name="card-color" value={c} checked={color === c} onChange={() => setColor(c)} aria-label={`Color ${colorName(c)}`} />
+                <span style={{ background: c }} aria-hidden />
+              </label>
+            ))}
+            <label className="color-dot custom" title="Pick any color">
+              <input
+                type="color"
+                value={picked ?? "#ff7eb6"}
+                onChange={(e) => { const c = safeColor(e.target.value); if (c) { setPicked(c); setColor(c); } }}
+                aria-label="Pick any color"
+              />
+              <span className={color === picked && !CARD_COLORS.includes(color) ? "on" : ""} style={{ background: picked ?? undefined }} aria-hidden />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Style</legend>
+          <div className="backdrops">
+            {CARD_BACKGROUNDS.map((b) => (
+              <label key={b.id} className="backdrop">
+                <input type="radio" name="card-bg" value={b.id} checked={bg === b.id} onChange={() => setBg(b.id)} />
+                <BackdropTile id={b.id} theme={t} />
+                <b>{b.label}</b>
               </label>
             ))}
           </div>
@@ -509,9 +601,13 @@ function CardSlide({ s, demo }: { s: Stats; demo?: boolean }) {
           <button className="btn" onClick={() => run("download")} disabled={!!busy}>
             <DownloadIcon /> {busy === "download" ? "Making it…" : "Download PNG"}
           </button>
-          <a className="btn invisible" href="/"><HomeIcon /> Back to home</a>
         </div>
         {error && <p className="flash" role="alert">{error}</p>}
+        {/* The end of the story: go home, or back a slide (the tap zones sit under this slide). */}
+        <div className="actions studio-end">
+          <a className="btn" href="/"><HomeIcon /> Done, back to home</a>
+          <button className="btn invisible" onClick={nav.prev}><ChevronLeftIcon /> Previous slide</button>
+        </div>
       </div>
     </div>
   );
@@ -676,11 +772,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
         <ol className="repos">
           {s.topRepos.map((r, k) => <RepoCard key={k} r={r} />)}
         </ol>
-        {!!s.starsGained && (
-          <p className="small">
-            <StarIcon /> Your public repositories picked up {plural(s.starsGained, "new star")} this year.
-          </p>
-        )}
+        {starsLine(s) && <p className="small"><StarIcon /> {starsLine(s)}</p>}
       </>
     ),
   });
@@ -699,7 +791,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
       ),
     },
     { accent: "var(--green-4)", energy: 3, sfx: (e) => e.confetti(), body: <Summary s={s} demo={demo} nav={nav} /> },
-    { accent: "var(--accent)", energy: 2, wide: true, body: <CardSlide s={s} demo={demo} /> },
+    { accent: "var(--accent)", energy: 2, wide: true, body: <CardSlide s={s} demo={demo} nav={nav} /> },
   );
   return slides;
 }
@@ -742,7 +834,21 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
   useEffect(() => () => clearTimeout(advance.current), []);
 
   // The summary is never the last slide, so "next" from it can't run past the end.
-  const nav: Nav = { next: () => go(1), restart: () => { setDir(-1); setI(0); } };
+  // The card slide colors the background with the card's own colors; other slides mix two theme colors.
+  const [cardGlow, setCardGlow] = useState<[string, string] | null>(null);
+
+  // Watching again starts fresh, so the language guess can be played again.
+  const nav: Nav = {
+    next: () => go(1),
+    prev: () => go(-1),
+    glow: setCardGlow,
+    restart: () => {
+      clearTimeout(advance.current);
+      setPick(null);
+      setDir(-1);
+      setI(0);
+    },
+  };
   const slides = buildSlides(stats, { pick, choose }, nav, demo);
   const last = slides.length - 1;
   lastRef.current = last;
@@ -813,9 +919,11 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
         // A focused button or link already acts on space by itself; moving here too would skip a slide.
         if (e.target instanceof Element && e.target.closest("button, a")) return;
         e.preventDefault();
+        if (iRef.current === lastRef.current) return router.push("/");
         go(1);
       }
-      if (e.key === "ArrowRight") go(1);
+      // Past the last slide, the story is over: go home.
+      if (e.key === "ArrowRight") return iRef.current === lastRef.current ? router.push("/") : go(1);
       if (e.key === "ArrowLeft") go(-1);
       if (e.key === "m" || e.key === "M") toggleSound();
     };
@@ -835,8 +943,12 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
   }, [i]);
 
   const slide = slides[i];
+  const [glowA, glowB] = (slide.wide && cardGlow) || [slide.accent, glowPartner(slide.accent, i)];
   return (
-    <main className="story" style={{ ["--slide-accent" as string]: slide.accent }}>
+    <main
+      className="story"
+      style={{ ["--slide-accent" as string]: slide.accent, ["--glow-a" as string]: glowA, ["--glow-b" as string]: glowB }}
+    >
       <p className="sr-only" aria-live="polite">{`Slide ${i + 1} of ${slides.length}`}</p>
       <div className="story-bar">
         <div className="progress" aria-hidden>

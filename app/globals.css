@@ -1,3 +1,14 @@
+/* Hubot Sans draws zero with a bar through it, which reads like code in big numbers. This face covers
+   only the digits with Mona Sans, and sits first in the display stack, so numbers use Mona's plain zero. */
+@font-face {
+  font-family: "Display Digits";
+  src: url("../node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-wdth-normal.woff2") format("woff2-variations");
+  font-weight: 200 900;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
+
 /* GitHub dark palette (Primer "dark default"), plus the contribution green scale. */
 :root {
   --canvas: #0d1117;
@@ -12,6 +23,7 @@
   --done: #ab7df8;
   --attention: #d29922;
   --danger: #f85149;
+  --pink: #ff7eb6;
   --btn-bg: #21262d;
   --btn-hover: #30363d;
   --primary-bg: #238636;
@@ -21,15 +33,26 @@
   --green-2: #006d32;
   --green-3: #26a641;
   --green-4: #39d353;
+  /* Type: Hubot Sans (GitHub's display face) for headlines and big numbers, Mona Sans for reading,
+     Monaspace Neon only for things that are code-like (handles, repo names). */
+  --display: "Display Digits", "Hubot Sans Variable", "Mona Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font: "Mona Sans Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
   --mono: "Monaspace Neon", ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --radius: 6px;
+  /* One type scale, each step 1.25x the last (16px base), so sizes relate instead of being picked one by one. */
+  --step-0: 1rem;      /* 16 body */
+  --step-1: 1.25rem;   /* 20 intro, lead-in */
+  --step-2: 1.5625rem; /* 25 lede */
+  --step-3: 1.953rem;  /* 31 */
+  --step-4: 2.441rem;  /* 39 slide headline */
+  --step-5: 3.052rem;  /* 49 section title */
+  --step-6: 3.815rem;  /* 61 page headline */
   color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
-body { font-family: var(--font); font-size: 16px; background: var(--canvas); color: var(--fg); -webkit-font-smoothing: antialiased; }
+body { font-family: var(--font); font-size: 16px; line-height: 1.4; font-kerning: normal; text-rendering: optimizeLegibility; background: var(--canvas); color: var(--fg); -webkit-font-smoothing: antialiased; }
 a { color: inherit; }
 .link { color: var(--accent); text-decoration: none; }
 .link:hover { text-decoration: underline; }
@@ -50,8 +73,9 @@ svg.octicon { fill: currentColor; vertical-align: text-bottom; flex-shrink: 0; }
   line-height: 1.25; padding: 0.6rem 1rem; border-radius: var(--radius); border: 1px solid rgba(240, 246, 252, 0.1);
   background: var(--btn-bg); color: var(--fg); cursor: pointer; text-decoration: none; transition: background 0.12s; }
 .btn:hover { background: var(--btn-hover); border-color: #8b949e; }
-.btn.primary { background: var(--primary-bg); color: #fff; border-color: rgba(240, 246, 252, 0.1); }
-.btn.primary:hover { background: var(--primary-hover); }
+/* Primary: the brightest contribution green, with dark text and a soft glow, so the one action stands out. */
+.btn.primary { background: #3fb950; color: #04210d; font-weight: 600; border-color: rgba(255, 255, 255, 0.12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25); }
+.btn.primary:hover { background: #56d364; }
 .btn.invisible { background: transparent; border-color: transparent; color: var(--fg-muted); }
 .btn.invisible:hover { background: var(--btn-bg); color: var(--fg); }
 .btn.large { font-size: 1.05rem; padding: 0.8rem 1.35rem; }
@@ -60,7 +84,7 @@ svg.octicon { fill: currentColor; vertical-align: text-bottom; flex-shrink: 0; }
 
 /* ---------- Contribution graph (the signature element) ---------- */
 .graph-box { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1rem 0.75rem; display: grid; gap: 0.6rem; }
-.graph-caption { font-size: 0.95rem; color: var(--fg); }
+.graph-caption { font-size: 1rem; color: var(--fg); }
 .graph-box, .graph-scroll { min-width: 0; }
 .graph { display: grid; grid-template-columns: auto repeat(var(--weeks, 53), minmax(0, 1fr)); grid-template-rows: auto repeat(7, auto); gap: 3px; }
 .graph i, .graph-legend i { display: block; aspect-ratio: 1; border-radius: 2px; background: var(--green-0); outline: 1px solid rgba(27, 31, 35, 0.06); outline-offset: -1px; }
@@ -84,18 +108,133 @@ svg.octicon { fill: currentColor; vertical-align: text-bottom; flex-shrink: 0; }
 }
 
 /* ---------- Landing ---------- */
-.landing { min-height: 100dvh; max-width: 58rem; margin: 0 auto; padding: 2.5rem clamp(1rem, 5vw, 3rem) 3rem; display: flex; flex-direction: column; gap: 2rem; }
-.wordmark { font-weight: 800; font-stretch: 125%; font-size: 1.05rem; letter-spacing: -0.01em; }
+.landing { min-height: 100dvh; max-width: 66rem; margin: 0 auto; padding: 2.5rem clamp(1rem, 5vw, 3rem) 3rem; display: flex; flex-direction: column; gap: 2rem; }
+.wordmark { display: flex; align-items: center; gap: 0.6rem; font-family: var(--display); font-weight: 700; font-size: 1.125rem; }
+/* Four contribution squares, the same mark as the link preview image. */
+.mark { display: grid; grid-template-columns: repeat(2, 9px); gap: 2px; }
+.mark i { width: 9px; height: 9px; border-radius: 2px; background: var(--green-4); }
+.mark i:nth-child(2) { background: var(--green-2); }
+.mark i:nth-child(3) { background: var(--green-3); }
 .landing-main { flex: 1; display: grid; align-content: center; gap: 1.75rem; }
-.landing h1 { font-size: clamp(2.4rem, 7vw, 4.4rem); line-height: 0.98; font-weight: 800; font-stretch: 125%; letter-spacing: -0.035em; max-width: 17ch; }
-.landing .intro { font-size: clamp(1.05rem, 2.6vw, 1.25rem); line-height: 1.5; color: var(--fg-muted); max-width: 44ch; }
+.landing h1 { font-family: var(--display); font-size: clamp(var(--step-4), 7vw, var(--step-6)); line-height: 1.04; font-weight: 800; letter-spacing: -0.02em; max-width: 14ch; }
+.landing .intro { font-size: var(--step-1); line-height: 1.45; text-wrap: pretty; color: var(--fg-muted); max-width: 44ch; }
 .landing .row { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; }
-.landing .fine { font-size: 0.9rem; color: var(--fg-muted); line-height: 1.5; }
+.landing .fine { font-size: 0.95rem; color: var(--fg-muted); line-height: 1.45; }
 .landing .error { color: var(--danger); }
-.landing footer { font-size: 0.85rem; color: var(--fg-muted); display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; border-top: 1px solid var(--border-muted); padding-top: 1.25rem; }
+/* ---------- Landing: hero, tour of the story ---------- */
+/* The landing sits under an aurora of the app's colors (purple, blue, green, pink) instead of flat near-black. */
+body:has(.landing) {
+  background:
+    radial-gradient(70rem 38rem at 78% -8%, rgba(163, 113, 247, 0.26), transparent 62%),
+    radial-gradient(56rem 34rem at 8% -4%, rgba(68, 147, 248, 0.2), transparent 60%),
+    radial-gradient(48rem 30rem at 45% 38%, rgba(57, 211, 83, 0.09), transparent 65%),
+    radial-gradient(50rem 30rem at 95% 75%, rgba(255, 126, 182, 0.08), transparent 65%),
+    var(--canvas);
+  background-repeat: no-repeat;
+}
+/* The fanned cards and their glow may lean past the edge on phones; never let them scroll the page sideways. */
+.landing { overflow-x: clip; }
+.landing-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.95rem; }
+
+/* Headline and buttons on the left, the fanned cards on the right. */
+.hero { display: grid; gap: 1.5rem; align-items: center; padding-bottom: 1rem; }
+.hero-copy { position: relative; z-index: 1; display: grid; gap: 1.25rem; align-content: center; }
+.hero-copy .row { margin-top: 0.5rem; }
+/* Narrow phones: the two buttons stack, so make them the same full width instead of two ragged widths. */
+@media (max-width: 480px) {
+  .hero-copy .row > *, .hero-copy .row form .btn { flex: 1 1 100%; width: 100%; }
+}
+.hero-copy h1 { text-wrap: balance; }
+.hero-copy .intro { max-width: 38ch; }
+@media (min-width: 900px) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 3rem; padding: 3rem 0 2rem; }
+  .landing .hero h1 { font-size: clamp(var(--step-5), 5vw, var(--step-6)); }
+}
+
+/* Three real demo cards, fanned out like a hand of cards over a glow that mixes their colors.
+   They deal in once with the headline; hovering spreads them a little. */
+.fan { position: relative; height: clamp(22rem, 110vw, 36rem); isolation: isolate; container-type: inline-size;
+  --card-h: 62%; --spread: 22cqi; --tilt: 6deg; }
+.fan::before { content: ""; position: absolute; inset: 4% 0; z-index: -1; border-radius: 50%; filter: blur(48px); opacity: 0.55;
+  background:
+    radial-gradient(circle at 18% 60%, #ff7eb6 0, transparent 45%),
+    radial-gradient(circle at 50% 35%, #3fb950 0, transparent 50%),
+    radial-gradient(circle at 84% 62%, #f5b82e 0, transparent 45%); }
+/* Each card keeps its own shape (story, post, square) and height (--h), set inline, so they look balanced.
+   They spread by a share of the fan's width, not their own, so differently shaped cards sit evenly. */
+.fan img { position: absolute; left: 50%; top: 50%; height: calc(var(--card-h) * var(--h, 1)); width: auto; border-radius: 12px;
+  box-shadow: 0 0 0 1px rgba(240, 246, 252, 0.12), 0 30px 60px rgba(1, 4, 9, 0.65); background: var(--canvas-subtle);
+  transform: translate(calc(-50% + var(--k) * var(--spread)), -50%) rotate(calc(var(--k) * var(--tilt))); transform-origin: 50% 120%;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation: deal 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.35s + (var(--k) + 1) * 90ms); }
+.fan img:nth-child(2) { z-index: 1; }
+.fan:hover { --spread: 25cqi; --tilt: 8deg; }
+/* Phones: the cards get the full width, so they can be a bit bigger, fanned closer together. */
+@media (max-width: 899px) {
+  .fan { height: 92vw; max-height: 30rem; --card-h: 64%; --spread: 18cqi; --tilt: 5deg; }
+  .fan:hover { --spread: 18cqi; --tilt: 5deg; }
+}
+@keyframes deal { from { opacity: 0; transform: translate(-50%, -44%) rotate(0deg); } }
+
+.section-title { font-family: var(--display); font-size: clamp(var(--step-3), 4.5vw, var(--step-4)); line-height: 1.08; font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; }
+.tour { padding-top: clamp(2.5rem, 6vw, 4rem); }
+.tour-head { display: grid; gap: 0.75rem; margin-bottom: 1.75rem; }
+.tour-head p { font-size: 1.1rem; line-height: 1.45; max-width: 52ch; }
+
+/* Six small story slides, lit like the real ones: two colors glowing in from opposite corners.
+   A row that scrolls sideways on narrow screens, three across on wide ones. */
+.minis { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(12rem, 1fr); gap: 0.75rem;
+  overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 0.75rem; margin: 0 calc(-1 * clamp(1rem, 5vw, 3rem)); padding-inline: clamp(1rem, 5vw, 3rem);
+  scroll-padding-inline: clamp(1rem, 5vw, 3rem); scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.mini { container-type: inline-size; scroll-snap-align: start; aspect-ratio: 4 / 5; display: flex; flex-direction: column; gap: 1rem; padding: 0.9rem 1rem 1.1rem;
+  border: 1px solid var(--border); border-radius: 14px;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--glow-a) 34%, transparent), transparent 60%),
+    radial-gradient(110% 90% at 0% 100%, color-mix(in srgb, var(--glow-b) 26%, transparent), transparent 60%),
+    var(--canvas-inset); }
+.mini-progress { display: flex; gap: 3px; }
+.mini-progress span { flex: 1; height: 2px; border-radius: 1px; background: rgba(240, 246, 252, 0.18); }
+.mini-progress span.done { background: var(--fg); }
+.mini-body { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 0.35rem; padding-top: 0.5rem; }
+.mini-lead { font-style: italic; font-size: clamp(0.95rem, 5.8cqi, 1.05rem); line-height: 1.35; font-weight: 450; min-height: 2.7em;
+  color: color-mix(in srgb, var(--glow-a) 55%, var(--fg)); }
+/* Sized to the tile, so the longest answer ("Wednesdays.") still fits on one line. */
+.mini-big { font-family: var(--display); font-size: clamp(var(--step-2), 11cqi, var(--step-4)); line-height: 1.05; font-weight: 800; letter-spacing: -0.015em; }
+.mini-after { font-size: clamp(0.95rem, 6cqi, 1.05rem); line-height: 1.35; font-weight: 400; color: var(--fg); }
+.mini-visual { height: 3.6rem; display: flex; align-items: flex-end; flex-shrink: 0; }
+.mini-graph { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 2px; width: 100%; height: 100%; }
+.mini-graph i { border-radius: 1px; background: rgba(240, 246, 252, 0.06); }
+.mini-graph .l1 { background: var(--green-1); }
+.mini-graph .l2 { background: var(--green-2); }
+.mini-graph .l3 { background: var(--green-3); }
+.mini-graph .l4 { background: var(--green-4); }
+.mini-streak { display: flex; flex-wrap: wrap; gap: 3px; }
+.mini-streak i { width: 10px; height: 10px; border-radius: 2px; background: var(--attention); }
+.mini-bars { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 2px; align-items: end; width: 100%; height: 100%; }
+.mini-bars span { border-radius: 2px; background: color-mix(in srgb, var(--glow-a) 45%, var(--canvas-subtle)); }
+.mini-bars span.on { background: var(--glow-a); }
+.mini-langs { display: flex; gap: 2px; width: 100%; height: 8px; border-radius: 4px; overflow: hidden; }
+.mini-sparkle { color: var(--done); }
+@media (min-width: 900px) {
+  .minis { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding-inline: 0; overflow: visible; }
+  .mini { aspect-ratio: 5 / 4; padding: 1.1rem 1.3rem 1.3rem; }
+  .mini-visual { height: 4.2rem; }
+}
+
+
+.landing footer { font-size: 0.95rem; color: var(--fg-muted); display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; border-top: 1px solid var(--border-muted); padding-top: 1.25rem; }
 
 /* ---------- Story shell ---------- */
-.story { position: relative; height: 100dvh; overflow: hidden; user-select: none; background: var(--canvas); }
+/* Each slide's background mixes two colors in soft glows (top right, bottom left). Registered as colors so
+   they can fade from one slide's pair to the next; the reduced-motion rule turns the fade off. */
+@property --glow-a { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --glow-b { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.story { position: relative; height: 100dvh; overflow: hidden; user-select: none;
+  background:
+    radial-gradient(70vmax 55vmax at 100% 0%, color-mix(in srgb, var(--glow-a) 28%, transparent), transparent 70%),
+    radial-gradient(60vmax 50vmax at 0% 100%, color-mix(in srgb, var(--glow-b) 20%, transparent), transparent 70%),
+    var(--canvas);
+  transition: --glow-a 0.9s ease, --glow-b 0.9s ease; }
 .story-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; gap: 0.75rem;
   padding: calc(0.9rem + env(safe-area-inset-top, 0px)) 1rem 0; pointer-events: none; }
 .progress { flex: 1; display: flex; gap: 4px; }
@@ -192,11 +331,12 @@ svg.octicon { fill: currentColor; vertical-align: text-bottom; flex-shrink: 0; }
 .btn:active, .option:active:not(:disabled) { transform: scale(0.98); }
 
 /* ---------- Type ---------- */
-.big { font-size: clamp(3.2rem, 15vw, 8rem); line-height: 0.9; font-weight: 800; font-stretch: 125%; letter-spacing: -0.045em; overflow-wrap: anywhere; }
-.mid { font-size: clamp(1.9rem, 6.5vw, 3.2rem); line-height: 1; font-weight: 800; font-stretch: 115%; letter-spacing: -0.03em; }
-.lede { font-size: clamp(1.15rem, 4vw, 1.5rem); line-height: 1.3; font-weight: 500; max-width: 30ch; }
+/* The one big answer per slide: the only place the display face gets wider, so it reads as the headline it is. */
+.big { font-family: var(--display); font-size: clamp(3rem, 14vw, 7.5rem); line-height: 0.95; font-weight: 800; font-stretch: 110%; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+.mid { font-family: var(--display); font-size: clamp(var(--step-3), 6vw, var(--step-5)); line-height: 1.08; font-weight: 800; letter-spacing: -0.015em; text-wrap: balance; }
+.lede { font-size: clamp(var(--step-1), 3.6vw, var(--step-2)); line-height: 1.35; font-weight: 450; max-width: 32ch; text-wrap: pretty; }
 .lede.muted { font-size: 1.05rem; font-weight: 500; }
-.small { font-size: 0.95rem; line-height: 1.5; color: var(--fg-muted); max-width: 46ch; }
+.small { font-size: 1rem; line-height: 1.45; color: var(--fg-muted); max-width: 52ch; }
 .handle { font-size: 1rem; color: var(--fg-muted); }
 .slide-icon { display: inline-flex; }
 
@@ -228,7 +368,9 @@ svg.octicon { fill: currentColor; vertical-align: text-bottom; flex-shrink: 0; }
 .colchart .future b { opacity: 0.5; }
 
 /* ---------- Story voice ---------- */
-.lead-in { font-size: clamp(1.1rem, 3.6vw, 1.4rem); line-height: 1.3; font-weight: 500; color: var(--fg-muted); max-width: 32ch; }
+/* The story's voice: the line that leads into each big answer, in Mona Sans' real italic, tinted with the slide's color. */
+.lead-in { font-style: italic; font-size: var(--step-1); line-height: 1.4; font-weight: 450;
+  color: color-mix(in srgb, var(--slide-accent, var(--fg-muted)) 60%, var(--fg)); max-width: 34ch; }
 
 /* ---------- Language guess ---------- */
 .options { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
@@ -261,27 +403,30 @@ svg.octicon { fill: currentColor; vertical-align: text-bottom; flex-shrink: 0; }
 .repo-title a { text-decoration: none; }
 .repo-title a:hover .repo-name { text-decoration: underline; }
 .repo-name { color: var(--accent); font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
-.repo-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.85rem; color: var(--fg-muted); }
+.repo-meta { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; font-size: 0.95rem; color: var(--fg-muted); }
 .repo-meta span { display: inline-flex; align-items: center; gap: 0.3rem; }
 
 /* ---------- Summary ---------- */
 .who { display: flex; gap: 1rem; align-items: center; }
 .who img { border-radius: 50%; box-shadow: 0 0 0 1px var(--border); }
-.who-name { font-size: 1.5rem; font-weight: 700; line-height: 1.2; }
+.who-name { font-family: var(--display); font-size: var(--step-2); font-weight: 700; line-height: 1.2; }
 .who-login { font-size: 1rem; color: var(--fg-muted); }
 .recap { display: grid; grid-template-columns: 1fr 1fr; }
 .recap div { padding: 0.9rem 1rem; }
 .recap div:nth-child(even) { border-left: 1px solid var(--border-muted); }
 .recap div:nth-child(n + 3) { border-top: 1px solid var(--border-muted); }
 .recap dt { font-size: 0.85rem; color: var(--fg-muted); }
-.recap dd { font-size: clamp(1.25rem, 4.5vw, 1.75rem); font-weight: 800; font-stretch: 110%; line-height: 1.15; letter-spacing: -0.02em; }
+.recap dd { font-family: var(--display); font-size: clamp(var(--step-1), 4vw, var(--step-3)); font-weight: 700; line-height: 1.2; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* A borderless button that starts a row lines its text up with the text above, not its padding. */
+.actions > .btn.invisible:first-child { margin-left: -1rem; }
+.doc-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; }
 
 /* ---------- Privacy page ---------- */
-.doc { max-width: 44rem; margin: 0 auto; padding: 3rem clamp(1rem, 5vw, 2.5rem) 5rem; line-height: 1.6; }
-.doc h1 { font-size: clamp(2.4rem, 8vw, 3.75rem); line-height: 1; font-weight: 800; font-stretch: 125%; letter-spacing: -0.035em; margin: 1.5rem 0 0.5rem; }
-.doc h2 { font-size: 1.3rem; font-weight: 700; margin: 2rem 0 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border-muted); }
-.doc p, .doc li { font-size: 1rem; }
+.doc { max-width: 42rem; margin: 0 auto; padding: 3rem clamp(1rem, 5vw, 2.5rem) 5rem; line-height: 1.45; }
+.doc h1 { font-family: var(--display); font-size: clamp(var(--step-4), 7vw, var(--step-5)); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; margin: 1.5rem 0 0.5rem; }
+.doc h2 { font-family: var(--display); font-size: var(--step-2); font-weight: 700; margin: 2rem 0 0.5rem; padding-bottom: 0.4rem; border-bottom: 1px solid var(--border-muted); }
+.doc p, .doc li { font-size: 1.0625rem; }
 .doc p + p, .doc ul + p { margin-top: 0.75rem; }
 .doc ul { padding-left: 1.25rem; display: grid; gap: 0.4rem; margin-top: 0.5rem; }
 .doc code { font-family: var(--mono); font-size: 0.875em; background: rgba(110, 118, 129, 0.4); padding: 0.15em 0.4em; border-radius: var(--radius); }
@@ -359,10 +504,20 @@ a.sound-toggle { text-decoration: none; }
 .studio-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--canvas-subtle); color: var(--fg); }
 .studio-controls { display: grid; gap: 1.1rem; }
 .studio fieldset { border: 0; display: grid; gap: 0.5rem; min-width: 0; }
-.studio legend { font-size: 0.85rem; font-weight: 600; color: var(--fg-muted); margin-bottom: 0.5rem; }
-.swatch input, .size input { position: absolute; opacity: 0; pointer-events: none; }
+.studio legend { font-size: 0.9rem; font-weight: 600; color: var(--fg-muted); margin-bottom: 0.5rem; }
+/* Your own color: preset dots plus a free color picker. */
+.colors { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+.color-dot { position: relative; cursor: pointer; display: inline-grid; }
+.color-dot input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; margin: 0; }
+.color-dot span { width: 1.6rem; height: 1.6rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(240, 246, 252, 0.15); transition: box-shadow 0.12s; }
+.color-dot input:checked + span, .color-dot span.on { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--fg); }
+.color-dot input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* The free picker shows a rainbow until you pick from it. */
+.color-dot.custom span { background: conic-gradient(#f85149, #e3b341, #3fb950, #2dd4bf, #4493f8, #7c72ff, #ff7eb6, #f85149); }
+.studio-end { border-top: 1px solid var(--border-muted); padding-top: 1rem; }
+.swatch input, .size input, .backdrop input { position: absolute; opacity: 0; pointer-events: none; }
 .swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
-.swatch { display: grid; justify-items: center; gap: 0.35rem; cursor: pointer; font-size: 0.78rem; color: var(--fg-muted); }
+.swatch { display: grid; justify-items: center; gap: 0.35rem; cursor: pointer; font-size: 0.875rem; color: var(--fg-muted); }
 .swatch span { display: grid; grid-template-columns: repeat(2, 10px); gap: 3px; place-content: center; width: 100%; max-width: 3.4rem; aspect-ratio: 1;
   border: 1px solid; border-radius: var(--radius); transition: box-shadow 0.12s; }
 .swatch span i { width: 10px; height: 10px; border-radius: 2px; }
@@ -374,14 +529,26 @@ a.sound-toggle { text-decoration: none; }
 .size span { display: grid; justify-items: center; align-content: end; gap: 0.25rem; height: 100%; padding: 0.65rem 0.25rem 0.55rem;
   background: var(--canvas-subtle); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color 0.12s, background 0.12s; }
 .size i { height: 1.9rem; max-width: 3.2rem; border: 1.5px solid var(--fg-muted); border-radius: 3px; }
-.size b { font-size: 0.85rem; font-weight: 600; }
-.size small { font-size: 0.66rem; color: var(--fg-muted); white-space: nowrap; }
+.size b { font-size: 0.9rem; font-weight: 600; }
+.size small { font-size: 0.75rem; color: var(--fg-muted); white-space: nowrap; }
 .size:hover span { border-color: #8b949e; }
 .size input:checked + span { border-color: var(--accent); background: rgba(56, 139, 253, 0.12); }
 .size input:checked + span i { border-color: var(--accent); }
+/* Background tiles: a sample of each card background in the chosen design. */
+.backdrops { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.5rem; }
+.backdrop { display: grid; justify-items: center; gap: 0.35rem; cursor: pointer; font-size: 0.875rem; color: var(--fg-muted); }
+.backdrop span { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; padding: 5px; width: 100%; max-width: 4.2rem; aspect-ratio: 4 / 3;
+  border: 1px solid; border-radius: var(--radius); transition: box-shadow 0.12s; overflow: hidden; }
+.backdrop span i { border-radius: 2px; }
+.backdrop b { font-weight: 500; }
+.backdrop input:checked + span { box-shadow: 0 0 0 2px var(--canvas), 0 0 0 4px var(--accent); }
+.backdrop input:checked ~ b { color: var(--fg); }
+.backdrop input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .swatch input:focus-visible + span, .size input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 520px) {
   .studio-controls .mid { display: none; }
-  .size small { font-size: 0.58rem; }
+  .size small { font-size: 0.68rem; }
+  /* Six squares choices in two rows of three, so names like "Halloween" fit at a readable size. */
+  .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0.75rem; }
   .size i { height: 1.5rem; }
 }

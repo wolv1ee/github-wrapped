@@ -13,8 +13,8 @@ const UPDATED = "December 10, 2026";
 
 // Keep in sync with auth.ts (session length) and app/actions.ts (consent cookie length).
 const rows: [string, string, string][] = [
-  ["gw-consent", "Remembers whether you accepted or rejected cookies, so we don't ask on every visit.", "180 days"],
-  ["authjs.session-token", "Keeps you signed in. It is encrypted and can't be read by scripts on the page.", "30 days, or until you sign out"],
+  ["gw-consent", "Remembers whether you accepted or rejected cookies, so we don’t ask on every visit.", "180 days"],
+  ["authjs.session-token", "Keeps you signed in. It is encrypted and can’t be read by scripts on the page.", "30 days, or until you sign out"],
   ["authjs.csrf-token", "Stops other sites from triggering sign in or sign out for you.", "Until you close the browser"],
   ["authjs.callback-url", "Remembers where to send you after GitHub sign in.", "Until you close the browser"],
   ["authjs.state, authjs.pkce.code_verifier", "Short lived safety checks for the round trip to GitHub.", "15 minutes"],

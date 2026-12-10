@@ -87,8 +87,8 @@ export default function PrivacyPage() {
         The share image is made when you ask for it, from the stats already on your page, and is not stored.
         Only you can make an image of your own year. It shows your name, username, picture,
         contribution total and how it compares with last year, contribution calendar, personality, coding clock,
-        language and repository counts, longest streak, top language, peak hour, best day, pull requests and active
-        days. To work out your peak hour, your browser sends its time zone along with the request. The image only
+        language and repository counts, longest streak, top language, peak hour, best day, pull requests, active
+        days, new stars and commits. To work out your peak hour, your browser sends its time zone along with the request. The image only
         becomes public if you choose to post it somewhere.
       </p>
 
@@ -101,7 +101,7 @@ export default function PrivacyPage() {
 
       <h2>Removing access</h2>
       <ul>
-        <li>Sign out from the last slide of your story. This deletes the session cookie and the stats kept in that tab.</li>
+        <li>Sign out from the summary slide near the end of your story. This deletes the session cookie and the stats kept in that tab.</li>
         <li>
           To revoke the app completely, open GitHub, go to Settings, then Applications, then Authorized OAuth
           Apps, and revoke {SITE_NAME}. The access token stops working straight away.
