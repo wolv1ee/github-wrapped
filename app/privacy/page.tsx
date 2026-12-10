@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SmoothScroll from "@/components/SmoothScroll";
 import { SITE_NAME } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -15,6 +16,7 @@ const UPDATED = "December 10, 2026";
 export default function PrivacyPage() {
   return (
     <main className="doc">
+      <SmoothScroll />
       <Link className="back" href="/">Back to {SITE_NAME}</Link>
       <h1>Privacy policy</h1>
       <p className="updated">Last updated {UPDATED}</p>

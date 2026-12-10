@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SparkleFillIcon } from "@primer/octicons-react";
+import SmoothScroll from "@/components/SmoothScroll";
 import { getConsent } from "@/lib/consent";
 import { auth, signIn } from "@/auth";
 import { SITE_NAME } from "@/lib/site";
@@ -108,6 +109,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
 
   return (
     <main className="landing">
+      <SmoothScroll />
       <header className="landing-top">
         <span className="wordmark">
           <span className="mark" aria-hidden><i /><i /><i /><i /></span>

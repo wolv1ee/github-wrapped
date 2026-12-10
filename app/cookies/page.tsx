@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SmoothScroll from "@/components/SmoothScroll";
 import { CookieSettings } from "@/components/CookieChoice";
 import { getConsent } from "@/lib/consent";
 import { SITE_NAME } from "@/lib/site";
@@ -24,6 +25,7 @@ export default async function CookiesPage() {
   const consent = await getConsent();
   return (
     <main className="doc">
+      <SmoothScroll />
       <Link className="back" href="/">Back to {SITE_NAME}</Link>
       <h1>Cookie policy</h1>
       <p className="updated">Last updated {UPDATED}</p>
