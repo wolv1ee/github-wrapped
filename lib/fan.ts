@@ -1,7 +1,7 @@
 // The three demo cards fanned out next to the homepage headline (back left, front, back right). Each one
 // differs in every way the card picker allows, plus a different sample year, so they never look like copies.
-// They're drawn once at build time (app/fan/[id]/route.ts) and served resized by next/image, so the
-// homepage never waits for a card to be drawn.
+// They're drawn once at build time (app/fan/[id]/route.ts) and saved as small WebP files, so the homepage
+// never waits for a card to be drawn.
 export type FanCard = {
   id: string;
   squares: string;
@@ -19,6 +19,9 @@ export const FAN: FanCard[] = [
 ];
 
 export const FAN_PIXELS = { story: [1080, 1920], post: [1080, 1350], square: [1080, 1080] } as const;
+
+/** Width the prebuilt WebP files are saved at: about twice the largest size they are shown at. */
+export const FAN_WIDTH = 720;
 
 /** The full sample year the homepage uses (last year, so all twelve months have data). */
 export const sampleYear = (now = new Date()) => now.getUTCFullYear() - 1;

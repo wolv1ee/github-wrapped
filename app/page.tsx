@@ -1,7 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import { SparkleFillIcon } from "@primer/octicons-react";
-import Image from "next/image";
 import SmoothScroll from "@/components/SmoothScroll";
 import { FAN, FAN_PIXELS, sampleYear as getSampleYear } from "@/lib/fan";
 import HomeCta from "@/components/HomeCta";
@@ -99,18 +98,17 @@ export default function Home() {
           <HomeCta />
           <p className="fine">Reads your public profile and contribution counts only. Nothing is saved on our side.</p>
         </div>
-        {/* Three real demo cards, drawn at build time (app/fan) and served resized as WebP by next/image,
-            on a glow that mixes their colors. The front one loads first. */}
+        {/* Three real demo cards, drawn at build time and saved as small WebP files (app/fan), on a glow that
+            mixes their colors. The front one loads first. */}
         <div className="fan" role="img" aria-label="Three sample share cards: a pink story, a dark post and a yellow square">
           {FAN.map((c, k) => (
-            <Image
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               key={c.id}
               src={`/fan/${c.id}`}
               width={FAN_PIXELS[c.size][0]}
               height={FAN_PIXELS[c.size][1]}
-              sizes="(max-width: 899px) 45vw, 300px"
-              loading="eager"
-              preload={k === 1}
+              decoding="async"
               fetchPriority={k === 1 ? "high" : "auto"}
               alt=""
               style={{ ["--k" as string]: k - 1, ["--h" as string]: c.height, aspectRatio: `${FAN_PIXELS[c.size][0]} / ${FAN_PIXELS[c.size][1]}` }}

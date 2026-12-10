@@ -12,10 +12,14 @@ const nextConfig: NextConfig = {
       "./node_modules/@fontsource/instrument-sans/files/instrument-sans-latin-700-normal.woff",
     ],
   },
-  // next/image only resizes the homepage's prebuilt demo cards (app/fan), with no query strings, at one quality.
-  images: {
-    localPatterns: [{ pathname: "/fan/**", search: "" }],
-    qualities: [75],
+  // The demo's "See 2025" links use /demo?year=2025; serve them from the prebuilt /demo/2025 page.
+  // "beforeFiles": a plain rewrite only runs when no page matches, and /demo itself is a page.
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: "/demo", has: [{ type: "query", key: "year", value: "(?<year>\\d{4})" }], destination: "/demo/:year" }],
+      afterFiles: [],
+      fallback: [],
+    };
   },
   // Basic hardening for every page: no framing (stops clickjacking on the sign-in button),
   // no MIME sniffing, and no full URLs leaked to other sites.

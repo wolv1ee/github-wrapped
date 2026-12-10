@@ -1,9 +1,11 @@
+import sharp from "sharp";
 import { GET as drawCard } from "@/app/api/card/route";
-import { FAN, sampleYear } from "@/lib/fan";
+import { FAN, FAN_WIDTH, sampleYear } from "@/lib/fan";
 import { siteUrl } from "@/lib/site";
 
-// The homepage's three demo cards, drawn once at build time and served as static files, so no visitor waits
-// for a card to be drawn. Anything other than these three ids is a 404.
+// The homepage's three demo cards, drawn once at build time and served as small static WebP files, so no
+// visitor waits for a card to be drawn or downloads a full-size PNG. Anything other than these ids is a 404.
+// (Resized here with sharp rather than next/image: Vercel served the original PNG for these generated files.)
 export const dynamicParams = false;
 
 export function generateStaticParams() {
@@ -20,5 +22,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     demo: "1", year: String(sampleYear() - card.yearsBack), size: card.size,
     squares: card.squares, color: card.color, bg: card.bg, tz: "UTC",
   }).toString();
-  return drawCard(new Request(url));
+  const png = Buffer.from(await (await drawCard(new Request(url))).arrayBuffer());
+  // About twice the width the card is shown at, so it stays sharp on high-density screens.
+  const webp = await sharp(png).resize({ width: FAN_WIDTH }).webp({ quality: 80 }).toBuffer();
+  return new Response(new Uint8Array(webp), {
+    headers: { "Content-Type": "image/webp", "Cache-Control": "public, max-age=86400, s-maxage=86400" },
+  });
 }
