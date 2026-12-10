@@ -4,6 +4,7 @@ import Link from "next/link";
 import Story from "@/components/Story";
 import { fetchWrapped, getGitHubToken, parseYear } from "@/lib/github";
 import { computeStats } from "@/lib/stats";
+import { SITE_NAME } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ export default async function WrappedPage({ searchParams }: { searchParams: Prom
     const expired = e instanceof Error && e.message === "SESSION_EXPIRED";
     return (
       <main className="landing">
-        <header className="wordmark">GitHub Wrapped</header>
+        <header className="wordmark">{SITE_NAME}</header>
         <div className="landing-main">
           <h1>{expired ? "Your session ran out." : "GitHub did not answer."}</h1>
           <p className="intro">{expired ? "Sign in again to load your year." : "Wait a minute and reload. If it keeps failing, GitHub may be rate limiting requests."}</p>

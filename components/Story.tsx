@@ -315,7 +315,7 @@ function Summary({ s, demo }: { s: Stats; demo?: boolean }) {
         return;
       }
       const blob = await res.blob();
-      const file = new File([blob], `github-wrapped-${s.year}.png`, { type: "image/png" });
+      const file = new File([blob], `year-in-review-${s.year}.png`, { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: `My ${s.year} on GitHub` });
       } else {
@@ -354,7 +354,7 @@ function Summary({ s, demo }: { s: Stats; demo?: boolean }) {
         <button className="btn primary" onClick={share} disabled={busy}>
           <ShareIcon /> {busy ? "Making your card…" : "Share your card"}
         </button>
-        <a className="btn" href={cardUrl} download={`github-wrapped-${s.year}.png`}><DownloadIcon /> Download image</a>
+        <a className="btn" href={cardUrl} download={`year-in-review-${s.year}.png`}><DownloadIcon /> Download image</a>
         {s.year > s.joinedYear && (
           <a className="btn" href={`${demo ? "/demo" : "/wrapped"}?year=${s.year - 1}`}><HistoryIcon /> See {s.year - 1}</a>
         )}
