@@ -158,7 +158,7 @@ body:has(.landing) {
   box-shadow: 0 0 0 1px rgba(240, 246, 252, 0.12), 0 30px 60px rgba(1, 4, 9, 0.65); background: var(--canvas-subtle);
   transform: translate(calc(-50% + var(--k) * var(--spread)), -50%) rotate(calc(var(--k) * var(--tilt))); transform-origin: 50% 120%;
   transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
-  animation: deal 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.35s + (var(--k) + 1) * 90ms); }
+  animation: deal 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; animation-delay: calc(0.35s + (var(--k) + 1) * 90ms); }
 .fan img:nth-child(2) { z-index: 1; }
 .fan:hover { --spread: 25cqi; --tilt: 8deg; }
 /* Phones: the cards get the full width, so they can be a bit bigger, fanned closer together. */

@@ -79,7 +79,9 @@ export default function PrivacyPage() {
       </p>
       <p>
         Like most websites, our hosting provider may keep standard request logs, such as IP address, browser type
-        and the pages requested, for a short time to run and protect the service.
+        and the pages requested, for a short time to run and protect the service. Its firewall also uses your IP
+        address to limit how many share images can be made per minute, so the service can't be overloaded. We
+        never see or keep those addresses.
       </p>
 
       <h2>Your share image</h2>
@@ -94,8 +96,11 @@ export default function PrivacyPage() {
 
       <h2>Who else is involved</h2>
       <ul>
-        <li>GitHub, which handles sign in and provides your data. Their privacy statement applies to your GitHub account.</li>
-        <li>Our hosting provider, Vercel, which serves the site and counts page visits without cookies.</li>
+        <li>
+          GitHub, which handles sign in and provides your data. Your profile picture is loaded straight from GitHub.
+          Their privacy statement applies to your GitHub account.
+        </li>
+        <li>Our hosting provider, Vercel, which serves the site, counts page visits without cookies and runs its firewall.</li>
       </ul>
       <p>We do not sell or share your data with anyone else.</p>
 
