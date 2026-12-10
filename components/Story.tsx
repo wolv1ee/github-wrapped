@@ -388,6 +388,10 @@ function Summary({ s, demo, nav }: { s: Stats; demo?: boolean; nav: Nav }) {
         {s.year > s.joinedYear && (
           <a className="btn" href={`${demo ? "/demo" : "/wrapped"}?year=${s.year - 1}`}><HistoryIcon /> See {s.year - 1}</a>
         )}
+        {/* In January the story opens on last year, so offer the year that's just started too. */}
+        {s.year < new Date().getUTCFullYear() && (
+          <a className="btn" href={`${demo ? "/demo" : "/wrapped"}?year=${s.year + 1}`}><CalendarIcon /> See {s.year + 1}</a>
+        )}
       </div>
       <div className="actions">
         <button className="btn invisible" onClick={nav.restart}><SyncIcon /> Watch again</button>
@@ -631,7 +635,7 @@ function buildSlides(s: Stats, guess: Guess, nav: Nav, demo?: boolean): Slide[] 
             ))}
           </h1>
           <p className="lede">Every year leaves a trail of green squares. This is the story of yours.</p>
-          <p className="small">Tap the right side to keep going, the left side to go back. Arrow keys work too, and Esc takes you home.</p>
+          <p className="small">Tap or swipe to move through it: the right side or a swipe left goes forward. Arrow keys work too, and Esc takes you home.</p>
         </>
       ),
     },
@@ -936,6 +940,26 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
   }, [go, toggleSound, router]);
 
   // Screen readers: move focus to each new slide so its content is read, and announce the position.
+  // Swipe on touch screens: left for the next slide, right for the previous one, like a story app.
+  // Only clearly sideways swipes count (not scrolls or taps), and not on the card slide, whose
+  // pickers and inner scrolling need the finger. Swiping on past the end goes home, like the arrow key.
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touch.current = e.touches.length === 1 && !(e.target instanceof Element && e.target.closest("[data-own-keys]")) ? { x: t.clientX, y: t.clientY } : null;
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0 && iRef.current === lastRef.current) return router.push("/");
+    go(dx < 0 ? 1 : -1);
+  };
+
   const sectionRef = useRef<HTMLElement>(null);
   const movedOnce = useRef(false);
   useEffect(() => {
@@ -952,6 +976,8 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
     <main
       className="story"
       style={{ ["--slide-accent" as string]: slide.accent, ["--glow-a" as string]: glowA, ["--glow-b" as string]: glowB }}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
     >
       <p className="sr-only" aria-live="polite">{`Slide ${i + 1} of ${slides.length}`}</p>
       <div className="story-bar">

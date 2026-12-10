@@ -59,6 +59,9 @@ test("squares only change the graph; the color decides the rest", () => {
   assert.equal(cardLook("green", "#ffffff").fg, "#1f2328");
   assert.equal(cardLook("green", "#ffffff").levels[1], "#9be9a8"); // GitHub's light graph
   assert.equal(colorName("#22272e"), "Dimmed");
+  // Every preset has a spoken name (no hex codes read out by screen readers).
+  for (const c of CARD_COLORS) assert.ok(!colorName(c).startsWith("#") && colorName(c) !== "a color you picked", c);
+  assert.equal(colorName("#123456"), "a color you picked");
   assert.equal(cardLook("candy", "#ffffff").label, "Candy"); // the background's name never replaces the squares'
   assert.deepEqual(Object.keys(cardLook("candy", "#ffffff")).sort(), Object.keys(cardLook("candy", "#ff7eb6")).sort());
 });

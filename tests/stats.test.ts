@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   computeStats, yearShape, compareLabel, peakHour, localHours, safeTimeZone, clockPersona, formatHour, starsLine, prMergedFact,
 } from "../lib/stats.ts";
-import { countStarsGained, previousRange } from "../lib/github.ts";
+import { countStarsGained, defaultYear, parseYear, previousRange } from "../lib/github.ts";
 import { fakeYear } from "./helpers.ts";
 
 test("longest streak finds the longest run and its dates", () => {
@@ -178,4 +178,17 @@ test("the polyglot line uses the real language count", () => {
   const s = computeStats(raw, 2025);
   assert.equal(s.persona.title, "The Polyglot");
   assert.match(s.persona.line, /^7 languages/);
+});
+
+test("January opens on the year that just ended; from February on, the current year", () => {
+  assert.equal(defaultYear(new Date(Date.UTC(2027, 0, 1, 9))), 2026);
+  assert.equal(defaultYear(new Date(Date.UTC(2027, 0, 31, 23))), 2026);
+  assert.equal(defaultYear(new Date(Date.UTC(2027, 1, 1))), 2027);
+  assert.equal(defaultYear(new Date(Date.UTC(2026, 11, 10))), 2026);
+  const jan = new Date(Date.UTC(2027, 0, 5));
+  assert.equal(parseYear(null, jan), 2026);
+  assert.equal(parseYear("2027", jan), 2027); // the new year can still be asked for
+  assert.equal(parseYear("2028", jan), 2026); // the future can't
+  assert.equal(parseYear("2007", jan), 2026);
+  assert.equal(parseYear(["2020", "2021"], jan), 2020);
 });

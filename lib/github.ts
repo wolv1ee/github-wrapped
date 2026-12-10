@@ -243,8 +243,16 @@ export async function getGitHubLogin(req: Request | { headers: Headers }) {
   return null;
 }
 
-export function parseYear(input: string | string[] | null | undefined) {
-  const now = new Date().getUTCFullYear();
+/**
+ * The year to show when none is asked for. Through January it's the year that just ended: on Jan 1 the new
+ * year is empty, and January is when people look back. From February on it's the current year.
+ */
+export function defaultYear(now = new Date()) {
+  return now.getUTCMonth() === 0 ? now.getUTCFullYear() - 1 : now.getUTCFullYear();
+}
+
+/** A year from the URL (2008 to this year), or the default year when it's missing or not valid. */
+export function parseYear(input: string | string[] | null | undefined, now = new Date()) {
   const y = Number(Array.isArray(input) ? input[0] : input);
-  return Number.isInteger(y) && y >= 2008 && y <= now ? y : now;
+  return Number.isInteger(y) && y >= 2008 && y <= now.getUTCFullYear() ? y : defaultYear(now);
 }

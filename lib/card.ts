@@ -76,7 +76,12 @@ export const CARD_BACKGROUNDS: CardBackground[] = [
 
 /** Background colors: GitHub's dark, dimmed and light first, then bright and deep ones. A free picker sits next to them. */
 export const CARD_COLORS = ["#0d1117", "#22272e", "#ffffff", "#ff7eb6", "#ff6b4a", "#f5b82e", "#a3e635", "#14b8a6", "#2563eb", "#7c3aed", "#3b0a45"];
-export const colorName = (c: string) => BASES[c]?.label ?? c;
+// Names for the preset colors, so screen readers and the image description say "pink", not "#ff7eb6".
+const COLOR_NAMES: Record<string, string> = {
+  "#ff7eb6": "Pink", "#ff6b4a": "Coral", "#f5b82e": "Yellow", "#a3e635": "Lime", "#14b8a6": "Teal",
+  "#2563eb": "Blue", "#7c3aed": "Violet", "#3b0a45": "Plum",
+};
+export const colorName = (c: string) => BASES[c]?.label ?? COLOR_NAMES[c] ?? "a color you picked";
 
 /** A 6-digit hex color like "#ff7eb6", or null. Never pass anything else to the renderer. */
 export function safeColor(input: string | null | undefined) {
