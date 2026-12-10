@@ -3,9 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // The share card reads font files from disk, so ship them with that route.
   outputFileTracingIncludes: {
-    "/api/card": [
-      "./node_modules/@fontsource/mona-sans/files/mona-sans-latin-{400,800}-normal.woff",
-    ],
+    "/api/card": ["./node_modules/@fontsource/mona-sans/files/mona-sans-latin-{400,800}-normal.woff"],
+    "/opengraph-image": ["./node_modules/@fontsource/mona-sans/files/mona-sans-latin-{400,800}-normal.woff"],
   },
   // Basic hardening for every page: no framing (stops clickjacking on the sign-in button),
   // no MIME sniffing, and no full URLs leaked to other sites.

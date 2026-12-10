@@ -1,4 +1,6 @@
-# GitHub Wrapped
+# Year in Review
+
+Live at **https://year-in-review-two.vercel.app**
 
 Sign in with GitHub and see your year of code as a story: contributions, streaks, top languages, top repos, and a coding personality, plus a shareable image card.
 
@@ -6,7 +8,7 @@ Built with Next.js, Auth.js and the GitHub GraphQL API. Stateless: nothing about
 
 ## Run locally
 
-```powershell
+```bash
 npm install
 npx auth secret
 ```
@@ -18,8 +20,10 @@ AUTH_GITHUB_ID=...
 AUTH_GITHUB_SECRET=...
 ```
 
-```powershell
+```bash
 npm run dev
 ```
 
 Open http://localhost:3000, or http://localhost:3000/demo to see it with sample data.
+
+Not affiliated with or endorsed by GitHub.
