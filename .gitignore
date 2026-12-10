@@ -7,3 +7,7 @@ next-env.d.ts
 
 # Browser screenshots from local testing
 .playwright-mcp/
+
+# Local notes for coding assistants (kept on this machine, not published)
+CLAUDE.md
+AGENTS.md
