@@ -2,11 +2,12 @@
 
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  CalendarIcon, CodeReviewIcon, DownloadIcon, FlameIcon, GitCommitIcon, GitPullRequestIcon, HistoryIcon,
+  CalendarIcon, CheckIcon, CodeReviewIcon, CopyIcon, DeviceMobileIcon, DownloadIcon, GitMergeIcon, FlameIcon, GitCommitIcon, GitPullRequestIcon, HistoryIcon,
   IssueOpenedIcon, LockIcon, MuteIcon, RepoIcon, ShareIcon, SignOutIcon, SparkleFillIcon, StarIcon, UnmuteIcon,
 } from "@primer/octicons-react";
 import { SoundEngine, type Energy } from "@/lib/sound";
-import { type Stats, MONTHS, WEEKDAYS, clockPersona, compareLabel, formatHour, localHours, peakHour, prettyDate } from "@/lib/stats";
+import { clearCachedStats } from "@/lib/cache";
+import { type Stats, MONTHS, WEEKDAYS, clockPersona, compareLabel, formatHour, localHours, peakHour, prettyDate, yearShape } from "@/lib/stats";
 import Graph from "./Graph";
 
 // Each slide sits on the same dark canvas; `accent` is the one supporting color it uses.
@@ -143,10 +144,10 @@ function Breakdown({ s }: { s: Stats }) {
   );
 }
 
-function ColumnChart({ values, labels, highlight, covered = values.length }: { values: number[]; labels: string[]; highlight: number; covered?: number }) {
+function ColumnChart({ values, labels, highlight, covered = values.length, label }: { values: number[]; labels: string[]; highlight: number; covered?: number; label: string }) {
   const max = Math.max(...values, 1);
   return (
-    <div className="box colchart" aria-hidden style={{ ["--cols" as string]: values.length }}>
+    <div className="box colchart" role="img" aria-label={label} style={{ ["--cols" as string]: values.length }}>
       {values.map((v, k) => (
         <div key={k} className={k === highlight ? "on" : k >= covered ? "future" : ""} style={{ ["--k" as string]: k }}>
           <span style={{ height: `${(v / max) * 100}%` }} />
@@ -218,8 +219,40 @@ function HourSlide({ s }: { s: Stats }) {
       <p className="lead-in">And the time of day? Most of your commits landed around</p>
       <h2 className="big">{formatHour(peak)}.</h2>
       <p className="lede">You're {who.title}. {who.line}</p>
-      <ColumnChart values={hours} labels={labels} highlight={peak} />
+      <ColumnChart values={hours} labels={labels} highlight={peak} label={`Commits by hour of the day. Most around ${formatHour(peak)}.`} />
       <p className="small">Based on {plural(s.hourSample, "commit")} to your public repositories, in your current time zone.</p>
+    </>
+  );
+}
+
+function PrSlide({ s }: { s: Stats }) {
+  const p = s.prHighlights!;
+  const rate = Math.round((p.merged / Math.max(p.counted, 1)) * 100);
+  const mergedLine =
+    p.merged === p.counted
+      ? p.counted === 1 ? "And it got merged." : "Every single one got merged."
+      : p.counted < p.opened
+        ? `${rate}% of the last ${fmt(p.counted)} got merged.`
+        : `${fmt(p.merged)} got merged. That's ${rate}%.`;
+  return (
+    <>
+      <p className="lead-in">You opened</p>
+      <p className="big num"><CountUp value={p.opened} ms={900} delay={200} /></p>
+      <p className="lede">{p.opened === 1 ? "pull request." : "pull requests."} {mergedLine}</p>
+      {p.biggest && (
+        <div className="box pr-card">
+          <p className="small">Your biggest one</p>
+          <p className="pr-title">
+            <span className="pr-icon"><GitMergeIcon /></span>
+            <a href={p.biggest.url} target="_blank" rel="noopener noreferrer">{p.biggest.title}</a>
+          </p>
+          <p className="repo-meta">
+            <span className="mono">{p.biggest.repo}</span>
+            <span className="diff-add">+{fmt(p.biggest.additions)}</span>
+            <span className="diff-del">{"\u2212"}{fmt(p.biggest.deletions)}</span>
+          </p>
+        </div>
+      )}
     </>
   );
 }
@@ -296,37 +329,63 @@ function RepoCard({ r }: { r: Stats["topRepos"][number] }) {
 }
 
 function Summary({ s, demo }: { s: Stats; demo?: boolean }) {
-  // The card is drawn on the server, which doesn't know the viewer's time zone; pass it along for the peak hour.
-  // (Summary is the last slide, so it only ever renders in the browser.)
+  // Summary is the last slide, so it only ever renders in the browser.
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const cardUrl = `/api/card?year=${s.year}${demo ? "&demo=1" : ""}&tz=${encodeURIComponent(tz)}`;
   const [peak] = useState(() => (s.hourSample >= 20 ? peakHour(localHours(s.commitTimes)) : null));
   const vs = compareLabel(s);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"" | "share" | "post" | "story">("");
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
-  async function share() {
-    setBusy(true);
+  // Draw the card from the stats this page already has (no GitHub requests).
+  // The demo card is a plain GET; real cards are POSTed and only drawn for the signed-in user.
+  async function makeCard(format: "post" | "story") {
+    const q = `year=${s.year}&format=${format}&tz=${encodeURIComponent(tz)}`;
+    const res = demo
+      ? await fetch(`/api/card?demo=1&${q}`)
+      : await fetch(`/api/card?${q}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(s) });
+    if (!res.ok) {
+      setError(res.status === 401 ? "Your session ran out. Sign in again to make your card." : "Could not make your card. Try again in a minute.");
+      return null;
+    }
+    return res.blob();
+  }
+
+  const fileName = (format: "post" | "story") => `year-in-review-${s.year}${format === "story" ? "-story" : ""}.png`;
+
+  function save(blob: Blob, name: string) {
+    const href = URL.createObjectURL(blob);
+    Object.assign(document.createElement("a"), { href, download: name }).click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+
+  async function run(kind: "share" | "post" | "story") {
+    setBusy(kind);
     setError("");
     try {
-      const res = await fetch(cardUrl);
-      if (!res.ok) {
-        setError(res.status === 401 ? "Your session ran out. Sign in again to make your card." : "Could not make your card. Try again in a minute.");
-        return;
-      }
-      const blob = await res.blob();
-      const file = new File([blob], `year-in-review-${s.year}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `My ${s.year} on GitHub` });
+      const format = kind === "story" ? "story" : "post";
+      const blob = await makeCard(format);
+      if (!blob) return;
+      const file = new File([blob], fileName(format), { type: "image/png" });
+      if (kind === "share" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `My ${s.year} on GitHub`, url: location.origin });
       } else {
-        const href = URL.createObjectURL(blob);
-        Object.assign(document.createElement("a"), { href, download: file.name }).click();
-        setTimeout(() => URL.revokeObjectURL(href), 1000);
+        save(blob, file.name);
       }
     } catch {
       /* user closed the share sheet */
     } finally {
-      setBusy(false);
+      setBusy("");
+    }
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.origin);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError(`Could not copy. The link is ${location.origin}`);
     }
   }
 
@@ -351,14 +410,22 @@ function Summary({ s, demo }: { s: Stats; demo?: boolean }) {
         {vs && <div><dt>Compared with {s.prevYear}</dt><dd className={vs.up ? "up" : "down"}>{vs.text.replace(` vs ${s.prevYear}`, "").replace(` in ${s.prevYear}`, "")}</dd></div>}
       </dl>
       <div className="actions">
-        <button className="btn primary" onClick={share} disabled={busy}>
-          <ShareIcon /> {busy ? "Making your card…" : "Share your card"}
+        <button className="btn primary" onClick={() => run("share")} disabled={!!busy}>
+          <ShareIcon /> {busy === "share" ? "Making your card…" : "Share your card"}
         </button>
-        <a className="btn" href={cardUrl} download={`year-in-review-${s.year}.png`}><DownloadIcon /> Download image</a>
+        <button className="btn" onClick={() => run("post")} disabled={!!busy}>
+          <DownloadIcon /> {busy === "post" ? "Making it…" : "Download image"}
+        </button>
+        <button className="btn" onClick={() => run("story")} disabled={!!busy}>
+          <DeviceMobileIcon /> {busy === "story" ? "Making it…" : "Story size"}
+        </button>
+        <button className="btn" onClick={copyLink} aria-live="polite">
+          {copied ? <><CheckIcon /> Link copied</> : <><CopyIcon /> Copy link</>}
+        </button>
         {s.year > s.joinedYear && (
           <a className="btn" href={`${demo ? "/demo" : "/wrapped"}?year=${s.year - 1}`}><HistoryIcon /> See {s.year - 1}</a>
         )}
-        {!demo && <a className="btn invisible" href="/api/auth/signout"><SignOutIcon /> Sign out</a>}
+        {!demo && <a className="btn invisible" href="/api/auth/signout" onClick={clearCachedStats}><SignOutIcon /> Sign out</a>}
       </div>
       {error && <p className="flash" role="alert">{error}</p>}
       <p className="small"><a className="link" href="/privacy">Privacy policy</a></p>
@@ -394,20 +461,15 @@ function buildSlides(s: Stats, guess: Guess, demo?: boolean): Slide[] {
 
   // A quiet year has nothing more to tell, so skip straight to the personality.
   if (s.total > 0) {
-    // How the year unfolded: first contribution, biggest month, quietest month.
-    const covered = Math.max(1, s.monthsCovered);
-    const passed = s.monthTotals.slice(0, covered);
-    const quietIdx = passed.indexOf(Math.min(...passed));
-    const quiet = covered > 1 && quietIdx !== s.bestMonth.month
-      ? passed[quietIdx] === 0
-        ? ` You took ${MONTHS[quietIdx]} off.`
-        : ` ${MONTHS[quietIdx]} was the quietest, with ${plural(passed[quietIdx], "contribution")}.`
+    // How the year unfolded: first contribution, biggest month, quietest month (lines computed in yearShape).
+    const shape = yearShape(s);
+    const covered = shape.covered;
+    const quiet = shape.quiet
+      ? shape.quiet.count === 0
+        ? ` You took ${MONTHS[shape.quiet.month]} off.`
+        : ` ${MONTHS[shape.quiet.month]} was the quietest, with ${plural(shape.quiet.count, "contribution")}.`
       : "";
-    // Compare the first and second half of the months so far, so the line matches the data.
-    const half = Math.floor(covered / 2);
-    const early = passed.slice(0, half).reduce((a, b) => a + b, 0);
-    const late = passed.slice(covered - half).reduce((a, b) => a + b, 0);
-    const arc = covered < 2 ? "" : late > early * 1.15 ? " From there, it built up." : early > late * 1.15 ? " You came out of the gate fast." : " From there, you kept a steady pace.";
+    const arc = { up: " From there, it built up.", down: " You came out of the gate fast.", steady: " From there, you kept a steady pace.", none: "" }[shape.arc ?? "none"];
     slides.push({
       accent: "var(--green-4)",
       energy: 1,
@@ -416,7 +478,7 @@ function buildSlides(s: Stats, guess: Guess, demo?: boolean): Slide[] {
           <p className="lead-in">It started on</p>
           <h2 className="big">{prettyDate(s.firstDay)}.</h2>
           <p className="lede">That was your first contribution of the year.{arc}</p>
-          <ColumnChart values={s.monthTotals} labels={MONTHS.map((m) => m.slice(0, 3))} highlight={s.bestMonth.month} covered={covered} />
+          <ColumnChart values={s.monthTotals} labels={MONTHS.map((m) => m.slice(0, 3))} highlight={s.bestMonth.month} covered={covered} label={`Contributions by month. Biggest month: ${MONTHS[s.bestMonth.month]}.`} />
           <p className="small">{MONTHS[s.bestMonth.month]} was your biggest month, with {plural(s.bestMonth.count, "contribution")}.{quiet}</p>
         </>
       ),
@@ -435,6 +497,11 @@ function buildSlides(s: Stats, guess: Guess, demo?: boolean): Slide[] {
         </>
       ),
     });
+  }
+
+  // Pull requests: how many, how many merged, the biggest one.
+  if (s.prHighlights && s.prHighlights.opened >= 2) {
+    slides.push({ accent: "var(--done)", energy: 2, body: <PrSlide s={s} /> });
   }
 
   if (s.longestStreak.length > 0) {
@@ -473,7 +540,7 @@ function buildSlides(s: Stats, guess: Guess, demo?: boolean): Slide[] {
         <>
           <p className="lead-in">If anyone needed you, they knew when to look.</p>
           <h2 className="big">{WEEKDAYS[topDay]}s.</h2>
-          <ColumnChart values={s.weekdayTotals} labels={WEEKDAYS.map((d) => d.slice(0, 3))} highlight={topDay} />
+          <ColumnChart values={s.weekdayTotals} labels={WEEKDAYS.map((d) => d.slice(0, 3))} highlight={topDay} label={`Contributions by day of the week. Most on ${WEEKDAYS[topDay]}s.`} />
           <p className="small">Your biggest single day was {prettyDate(s.busiestDay.date)}, with {plural(s.busiestDay.count, "contribution")}.</p>
         </>
       ),
@@ -525,6 +592,11 @@ function buildSlides(s: Stats, guess: Guess, demo?: boolean): Slide[] {
         <ol className="repos">
           {s.topRepos.map((r, k) => <RepoCard key={k} r={r} />)}
         </ol>
+        {!!s.starsGained && (
+          <p className="small">
+            <StarIcon /> Your public repositories picked up {plural(s.starsGained, "new star")} this year.
+          </p>
+        )}
       </>
     ),
   });
@@ -660,11 +732,23 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
     return () => window.removeEventListener("keydown", onKey);
   }, [go, toggleSound]);
 
+  // Screen readers: move focus to each new slide so its content is read, and announce the position.
+  const sectionRef = useRef<HTMLElement>(null);
+  const movedOnce = useRef(false);
+  useEffect(() => {
+    if (!movedOnce.current) {
+      movedOnce.current = true;
+      return;
+    }
+    sectionRef.current?.focus({ preventScroll: true });
+  }, [i]);
+
   const slide = slides[i];
   return (
     <main className="story" style={{ ["--slide-accent" as string]: slide.accent }}>
+      <p className="sr-only" aria-live="polite">{`Slide ${i + 1} of ${slides.length}`}</p>
       <div className="story-bar">
-        <div className="progress" aria-label={`Slide ${i + 1} of ${slides.length}`}>
+        <div className="progress" aria-hidden>
           {slides.map((_, k) => <span key={k} className={k < i ? "done" : k === i ? "cur" : ""} />)}
         </div>
         {demo && <span className="label attention">Demo data</span>}
@@ -679,7 +763,7 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
           {muted ? <MuteIcon size={16} /> : <UnmuteIcon size={16} />}
         </button>
       </div>
-      <section key={i} className="slide" data-dir={dir > 0 ? "next" : "prev"} aria-live="polite">{slide.body}</section>
+      <section key={i} ref={sectionRef} tabIndex={-1} className="slide" data-dir={dir > 0 ? "next" : "prev"} aria-roledescription="slide" aria-label={`${i + 1} of ${slides.length}`}>{slide.body}</section>
       {/* Mouse clicks don't focus the tap zones, so space keeps meaning "next" afterwards. */}
       {i > 0 && <button className="hit prev" aria-label="Previous slide" onMouseDown={(e) => e.preventDefault()} onClick={() => go(-1)} />}
       {i < last && <button className="hit next" aria-label="Next slide" onMouseDown={(e) => e.preventDefault()} onClick={() => go(1)} />}

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 // Where people can reach you about privacy. Leave empty to hide the contact section.
 // Example: "https://github.com/your-name/github-wrapped/issues"
-const CONTACT: string = "";
+const CONTACT: string = "https://github.com/wolv1ee/github-wrapped/issues";
 const UPDATED = "December 9, 2026";
 
 export default function PrivacyPage() {
@@ -21,7 +21,8 @@ export default function PrivacyPage() {
 
       <p>
         {SITE_NAME} turns your GitHub activity for one year into a short story and a share image.
-        It is built to keep as little as possible: there is no database, no analytics and no ads.
+        It is built to keep as little as possible: there is no database and there are no ads. We count page
+        visits with Vercel Web Analytics, which uses no cookies and does not identify you.
       </p>
       <p>{SITE_NAME} is an independent project. It is not affiliated with or endorsed by GitHub.</p>
 
@@ -41,6 +42,11 @@ export default function PrivacyPage() {
           contributions are only counted if you turned that on in your GitHub profile settings, and private
           repository names are never shown.
         </li>
+        <li>
+          The pull requests you opened that year: how many were merged, and the title, size and repository of the
+          biggest one in a public repository.
+        </li>
+        <li>New stars on your own public repositories that year.</li>
         <li>
           The times of your commits to public repositories that year, to work out what time of day you code most.
           The hour is worked out in your browser, in your own time zone.
@@ -62,13 +68,19 @@ export default function PrivacyPage() {
         If you mute the soundtrack, your browser remembers that choice on your device. It is never sent to us.
       </p>
       <p>
+        So that reopening your year is instant, your browser keeps your stats in that tab for up to 10 minutes. They
+        are cleared when the tab closes or you sign out, and are never sent anywhere except back to this site when you
+        make your share image.
+      </p>
+      <p>
         Like most websites, our hosting provider may keep standard request logs, such as IP address, browser type
         and the pages requested, for a short time to run and protect the service.
       </p>
 
       <h2>Your share image</h2>
       <p>
-        The share image is made when you ask for it and is not stored. It shows your name, username, picture,
+        The share image is made when you ask for it, from the stats already on your page, and is not stored.
+        Only you can make an image of your own year. It shows your name, username, picture,
         contribution total and how it compares with last year, contribution calendar, personality, coding clock,
         language and repository counts, longest streak, top language, peak hour, best day, pull requests and active
         days. To work out your peak hour, your browser sends its time zone along with the request. The image only
@@ -78,13 +90,13 @@ export default function PrivacyPage() {
       <h2>Who else is involved</h2>
       <ul>
         <li>GitHub, which handles sign in and provides your data. Their privacy statement applies to your GitHub account.</li>
-        <li>Our hosting provider, which serves the site.</li>
+        <li>Our hosting provider, Vercel, which serves the site and counts page visits without cookies.</li>
       </ul>
       <p>We do not sell or share your data with anyone else.</p>
 
       <h2>Removing access</h2>
       <ul>
-        <li>Sign out from the last slide of your Wrapped. This deletes the session cookie from your browser.</li>
+        <li>Sign out from the last slide of your story. This deletes the session cookie and the stats kept in that tab.</li>
         <li>
           To revoke the app completely, open GitHub, go to Settings, then Applications, then Authorized OAuth
           Apps, and revoke {SITE_NAME}. The access token stops working straight away.
@@ -99,7 +111,7 @@ export default function PrivacyPage() {
         <>
           <h2>Questions</h2>
           <p>
-            Reach out at <a href={CONTACT}>{CONTACT.replace(/^https?:\/\//, "")}</a>.
+            Open an issue at <a href={CONTACT}>{CONTACT.replace(/^https?:\/\//, "")}</a>.
           </p>
         </>
       )}

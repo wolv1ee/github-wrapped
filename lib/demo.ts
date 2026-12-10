@@ -91,5 +91,11 @@ export function demoExtras(year: number): Extras {
     const mm = String(Math.floor(rand() * 60)).padStart(2, "0");
     return `${day}T${String(h).padStart(2, "0")}:${mm}:00-05:00`;
   });
-  return { prevTotal, commitTimes };
+  const prs = {
+    opened: 64,
+    counted: 64,
+    merged: 57,
+    biggest: { title: "Rewrite the scanner pipeline as streaming workers", url: "https://github.com/octo-dev/threat-scanner", repo: "octo-dev/threat-scanner", additions: 2841, deletions: 1176 },
+  };
+  return { prevTotal, commitTimes, prs, starsGained: 46 };
 }
