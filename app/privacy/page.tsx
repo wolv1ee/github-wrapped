@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 // Where people can reach you about privacy. Leave empty to hide the contact section.
 // Example: "https://github.com/your-name/github-wrapped/issues"
 const CONTACT: string = "https://github.com/wolv1ee/github-wrapped/issues";
-const UPDATED = "December 9, 2026";
+const UPDATED = "December 10, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -63,6 +63,11 @@ export default function PrivacyPage() {
         To keep you signed in, your browser holds one encrypted session cookie. It contains your GitHub access
         token, username, name, email and picture link. It cannot be read by scripts on the page, is only sent to
         this site, and expires after 30 days or when you sign out.
+      </p>
+      <p>
+        Sign in only works after you accept cookies. Your choice is kept in one small cookie for 180 days. If you
+        reject cookies, you are signed out and the sign in cookies are removed. The{" "}
+        <Link href="/cookies">cookie policy</Link> lists every cookie and lets you change your choice.
       </p>
       <p>
         If you mute the soundtrack, your browser remembers that choice on your device. It is never sent to us.

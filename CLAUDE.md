@@ -25,8 +25,10 @@ Users sign in with GitHub and get a story of their year, styled like GitHub's ow
 - `app/opengraph-image.tsx` 1200x630 link preview, built at build time from demo data
 - `app/api/stats/route.ts` signed-in user's `Stats` as JSON; `components/WrappedClient.tsx` loads it (loading/error screens) and caches it per tab for 10 min via `lib/cache.ts` (sessionStorage, cleared on sign out)
 - `components/Graph.tsx` GitHub-style contribution graph (month labels, legend), used on landing and the totals slide
-- `app/page.tsx` landing, `app/wrapped/page.tsx` real data, `app/demo/page.tsx` demo, `app/privacy/page.tsx` privacy policy
-- `app/api/card/route.tsx` share card, `format=post` 1080x1350 or `format=story` 1080x1920. GET draws the demo only; POST draws the signed-in user's card from the stats in their browser (login must match the session, body size/shape checked, avatars only fetched from GitHub hosts). `&tz=` viewer time zone for the peak hour, validated with `safeTimeZone`: vs-last-year badge, tags (personality, coding clock, languages, repos), 6-stat grid. Keep the privacy page's list of what the card shows in sync.
+- `app/page.tsx` landing, `app/wrapped/page.tsx` real data, `app/demo/page.tsx` demo, `app/privacy/page.tsx` privacy policy, `app/cookies/page.tsx` cookie policy with accept/reject controls
+- Cookie consent: `lib/consent.ts` reads the `gw-consent` cookie (180 days, set in `app/actions.ts`), `components/CookieChoice.tsx` has the banner (in the root layout) and the settings. Sign in only starts after Accept; Reject signs out and clears the tab's stats. Keep the cookie table on `/cookies` in sync with `auth.ts`.
+- `lib/card.ts` share card designs (dark, dimmed, light, halloween, ocean, grape) and sizes (post, story, square, link, wide), used by the card route and the card slide
+- `app/api/card/route.tsx` share card, `size=post|story|square|link|wide` (`format=story` still works) and `theme=` from `lib/card.ts`. Post, story and square use the tall layout; link and wide use a landscape one. GET draws the demo only; POST draws the signed-in user's card from the stats in their browser (login must match the session, body size/shape checked, avatars only fetched from GitHub hosts). `&tz=` viewer time zone for the peak hour, validated with `safeTimeZone`: vs-last-year badge, tags (personality, coding clock, languages, repos), 6-stat grid. Keep the privacy page's list of what the card shows in sync.
 
 ## Rules for this project
 - Stateless: no database, nothing about users is stored server-side. The browser keeps stats per tab for 10 minutes. Vercel Web Analytics counts page views (no cookies); keep the privacy page in sync with any data change.
@@ -47,7 +49,7 @@ Users sign in with GitHub and get a story of their year, styled like GitHub's ow
 5. `npm test` runs the unit tests in `tests/` (Node's built-in runner, no extra dependencies). Add a test whenever a slide line or card value is computed from data.
 
 ## Status / next ideas
-- Done: login, stats, story-style slides (up to 14: intro, total, compared with last year, how the year unfolded, breakdown, streak, weekday, peak hour, language count, guess + reveal, repos, personality, summary), share card, demo mode, privacy page, security headers, GitHub-style redesign. `npm run build` passes.
+- Done: login, stats, story-style slides (up to 14: intro, total, compared with last year, how the year unfolded, breakdown, streak, weekday, peak hour, language count, guess + reveal, repos, personality, summary), share card in 6 designs and 5 sizes (picked on a last "Make it yours" slide with a live preview), close button and Esc to go home, watch again, cookie banner and policy, demo mode, privacy page, security headers, GitHub-style redesign. `npm run build` passes.
 - Before launch: set `CONTACT` in `app/privacy/page.tsx`.
 - Next: deploy to Vercel with a production OAuth app, Open Graph meta image for the landing page.
 - Known: private contributions only count if the user enabled them on their GitHub profile; private repo names are hidden.
