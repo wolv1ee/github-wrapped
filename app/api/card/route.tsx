@@ -205,12 +205,22 @@ async function render(s: Stats, o: { story: boolean; timeZone?: string; host: st
           {grid.map(stat)}
         </div>
 
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: "auto", paddingTop: o.story ? 48 : 0 }}>
-          <div style={{ display: "flex", flexDirection: "column" }}>
+        {/* Story: stack the disclaimer under the address so a long host never squeezes it.
+            Post: side by side, with the address kept whole and a gap between them. */}
+        <div
+          style={{
+            display: "flex", flexDirection: o.story ? "column" : "row", gap: o.story ? 20 : 32,
+            justifyContent: "space-between", alignItems: o.story ? "flex-start" : "flex-end",
+            marginTop: "auto", paddingTop: o.story ? 48 : 0,
+          }}
+        >
+          <div style={{ display: "flex", flexDirection: "column", flexShrink: 0 }}>
             <span style={{ fontSize: o.story ? 26 : 22, color: C.muted }}>Get yours at</span>
             <span style={{ fontSize: o.story ? 36 : 30, fontWeight: 800, color: C.fg }}>{o.host}</span>
           </div>
-          <span style={{ fontSize: 20, color: C.muted }}>{`${SITE_NAME}. Not affiliated with GitHub.`}</span>
+          <span style={{ fontSize: o.story ? 22 : 20, color: C.muted, textAlign: o.story ? "left" : "right" }}>
+            {`${SITE_NAME}. Not affiliated with GitHub.`}
+          </span>
         </div>
       </div>
     ),
