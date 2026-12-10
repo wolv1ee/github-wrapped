@@ -23,12 +23,13 @@ Users sign in with GitHub and get a story of their year, styled like GitHub's ow
 - `lib/sound.ts` generative soundtrack (Web Audio API, no audio files): 4-bar lo-fi loop, per-slide `energy` 0-3 adds layers, sound effects timed to the animations. Starts on first tap/keypress, mute button + M key, choice saved in localStorage (`gw-sound`), pauses when the tab is hidden.
 - `lib/site.ts` app name and public host (`VERCEL_PROJECT_PRODUCTION_URL`); `lib/fonts.ts` Mona Sans for server-drawn images
 - `app/opengraph-image.tsx` 1200x630 link preview, built at build time from demo data
+- `app/api/stats/route.ts` signed-in user's `Stats` as JSON; `components/WrappedClient.tsx` loads it (loading/error screens) and caches it per tab for 10 min via `lib/cache.ts` (sessionStorage, cleared on sign out)
 - `components/Graph.tsx` GitHub-style contribution graph (month labels, legend), used on landing and the totals slide
 - `app/page.tsx` landing, `app/wrapped/page.tsx` real data, `app/demo/page.tsx` demo, `app/privacy/page.tsx` privacy policy
-- `app/api/card/route.tsx` 1080x1350 PNG share card (`?year=2026`, `&demo=1` for demo, `&tz=` viewer time zone for the peak hour, validated with `safeTimeZone`): vs-last-year badge, tags (personality, coding clock, languages, repos), 6-stat grid. Keep the privacy page's list of what the card shows in sync.
+- `app/api/card/route.tsx` share card, `format=post` 1080x1350 or `format=story` 1080x1920. GET draws the demo only; POST draws the signed-in user's card from the stats in their browser (login must match the session, body size/shape checked, avatars only fetched from GitHub hosts). `&tz=` viewer time zone for the peak hour, validated with `safeTimeZone`: vs-last-year badge, tags (personality, coding clock, languages, repos), 6-stat grid. Keep the privacy page's list of what the card shows in sync.
 
 ## Rules for this project
-- Stateless: no database, nothing about users is stored.
+- Stateless: no database, nothing about users is stored server-side. The browser keeps stats per tab for 10 minutes. Vercel Web Analytics counts page views (no cookies); keep the privacy page in sync with any data change.
 - Never send the GitHub token to the client.
 - Free and open-source tools only.
 - No em dashes in UI copy. Sentence case, plain words.
@@ -43,6 +44,7 @@ Users sign in with GitHub and get a story of their year, styled like GitHub's ow
 2. Create a GitHub OAuth App: callback `http://localhost:3000/api/auth/callback/github`
 3. `npx auth secret`, then add `AUTH_GITHUB_ID` and `AUTH_GITHUB_SECRET` to `.env.local`
 4. `npm run dev`, open http://localhost:3000 (or /demo without login)
+5. `npm test` runs the unit tests in `tests/` (Node's built-in runner, no extra dependencies). Add a test whenever a slide line or card value is computed from data.
 
 ## Status / next ideas
 - Done: login, stats, story-style slides (up to 14: intro, total, compared with last year, how the year unfolded, breakdown, streak, weekday, peak hour, language count, guess + reveal, repos, personality, summary), share card, demo mode, privacy page, security headers, GitHub-style redesign. `npm run build` passes.
