@@ -1,4 +1,4 @@
-import type { Extras, RawYear } from "./github";
+import type { Extras, PrSummary, RawYear } from "./github";
 
 export type Day = { date: string; count: number; weekday: number; week: number; level: 0 | 1 | 2 | 3 | 4 };
 
@@ -33,6 +33,8 @@ export type Stats = {
   prevTotal: number | null; // same stretch of last year; null when there is nothing fair to compare
   commitTimes: string[]; // authored times of public-repo commits; bucketed by hour in the viewer's time zone (client side)
   hourSample: number;
+  prHighlights: PrSummary | null; // merged count and biggest PR
+  starsGained: number | null; // new stars on your public repos this year
 };
 
 const FALLBACK_COLOR = "#8b8fa8";
@@ -147,6 +149,8 @@ export function computeStats(raw: RawYear, year: number, extras: Partial<Extras>
     prevTotal: extras.prevTotal ?? null,
     commitTimes: extras.commitTimes ?? [],
     hourSample: extras.commitTimes?.length ?? 0,
+    prHighlights: extras.prs ?? null,
+    starsGained: extras.starsGained ?? null,
   };
   return { ...base, persona: pickPersona(base) };
 }
@@ -235,4 +239,24 @@ export function clockPersona(hour: number) {
 
 export function formatHour(h: number) {
   return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/**
+ * How the year went, month by month, for the "It started on…" slide. Kept here (not in the
+ * component) so the lines that describe someone's data are tested against that data.
+ *  - covered: months the data reaches (fewer than 12 for the current year)
+ *  - quiet:   the quietest month so far, unless it is also the biggest (or there's only one month)
+ *  - arc:     "up" if the second half was 15%+ busier than the first, "down" if 15%+ quieter
+ */
+export function yearShape(s: Pick<Stats, "monthTotals" | "monthsCovered" | "bestMonth">) {
+  const covered = Math.max(1, s.monthsCovered);
+  const passed = s.monthTotals.slice(0, covered);
+  const quietIdx = passed.indexOf(Math.min(...passed));
+  const quiet = covered > 1 && quietIdx !== s.bestMonth.month ? { month: quietIdx, count: passed[quietIdx] } : null;
+  const half = Math.floor(covered / 2);
+  const early = passed.slice(0, half).reduce((a, b) => a + b, 0);
+  const late = passed.slice(covered - half).reduce((a, b) => a + b, 0);
+  const arc: "up" | "down" | "steady" | null =
+    covered < 2 ? null : late > early * 1.15 ? "up" : early > late * 1.15 ? "down" : "steady";
+  return { covered, quiet, arc };
 }

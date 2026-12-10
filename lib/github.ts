@@ -90,7 +90,13 @@ export async function fetchYear(token: string, year: number): Promise<RawYear> {
 
 // ---------- Extras for the story: last year's total and commit times ----------
 
-export type Extras = { prevTotal: number | null; commitTimes: string[] };
+export type PrSummary = {
+  opened: number; // pull requests you opened that year (public repos, plus private ones GitHub shares)
+  counted: number; // PRs we could look at (GitHub returns up to 100); merged is out of this
+  merged: number;
+  biggest: { title: string; url: string; repo: string; additions: number; deletions: number } | null; // public repos only
+};
+export type Extras = { prevTotal: number | null; commitTimes: string[]; prs: PrSummary | null; starsGained: number | null };
 
 /** Contributions between two instants (used for "compared with last year"). */
 async function fetchTotal(token: string, from: Date, to: Date) {
@@ -129,6 +135,46 @@ async function fetchCommitTimes(token: string, viewerId: string, repos: string[]
   return Object.values(data ?? {}).flatMap((r) => r?.defaultBranchRef?.target.history?.nodes.map((n) => n.authoredDate) ?? []);
 }
 
+/** Pull requests you opened that year: how many got merged, and the biggest one (by lines changed). */
+async function fetchPrs(token: string, year: number): Promise<PrSummary> {
+  type Node = { pullRequest: { title: string; url: string; merged: boolean; additions: number; deletions: number; repository: { nameWithOwner: string; isPrivate: boolean } } };
+  const data = await gql<{ viewer: { contributionsCollection: { pullRequestContributions: { totalCount: number; nodes: Node[] } } } }>(
+    token,
+    `query ($from: DateTime!, $to: DateTime!) { viewer { contributionsCollection(from: $from, to: $to) {
+      pullRequestContributions(first: 100) { totalCount nodes { pullRequest {
+        title url merged additions deletions repository { nameWithOwner isPrivate } } } } } } }`,
+    yearRange(year),
+    true,
+  );
+  const c = data.viewer.contributionsCollection.pullRequestContributions;
+  const prs = c.nodes.map((n) => n.pullRequest).filter(Boolean);
+  const biggest = prs
+    .filter((p) => !p.repository.isPrivate)
+    .sort((a, b) => b.additions + b.deletions - (a.additions + a.deletions))[0];
+  return {
+    opened: c.totalCount,
+    counted: prs.length,
+    merged: prs.filter((p) => p.merged).length,
+    biggest: biggest
+      ? { title: biggest.title, url: biggest.url, repo: biggest.repository.nameWithOwner, additions: biggest.additions, deletions: biggest.deletions }
+      : null,
+  };
+}
+
+/** New stars on your own public repos during the year (latest 100 stargazers per repo, top 20 repos). */
+async function fetchStarsGained(token: string, year: number) {
+  type Repo = { stargazers: { edges: { starredAt: string }[] } };
+  const data = await gql<{ viewer: { repositories: { nodes: Repo[] } } }>(
+    token,
+    `{ viewer { repositories(first: 20, ownerAffiliations: OWNER, privacy: PUBLIC, isFork: false, orderBy: { field: STARGAZERS, direction: DESC }) {
+      nodes { stargazers(first: 100, orderBy: { field: STARRED_AT, direction: DESC }) { edges { starredAt } } } } } }`,
+    {},
+    true,
+  );
+  const y = String(year);
+  return data.viewer.repositories.nodes.reduce((sum, r) => sum + r.stargazers.edges.filter((e) => e.starredAt.startsWith(y)).length, 0);
+}
+
 /** Last year's range to compare against: the same stretch of time for the current year, the full year otherwise. */
 export function previousRange(year: number, now = new Date()) {
   const from = new Date(Date.UTC(year - 1, 0, 1));
@@ -147,11 +193,13 @@ export async function fetchWrapped(token: string, year: number): Promise<{ raw: 
     .slice(0, 10)
     .map((r) => r.repository.nameWithOwner);
   const { from, to } = previousRange(year);
-  const [prevTotal, commitTimes] = await Promise.all([
+  const [prevTotal, commitTimes, prs, starsGained] = await Promise.all([
     year - 1 >= joined ? fetchTotal(token, from, to).catch(() => null) : Promise.resolve(null),
     fetchCommitTimes(token, raw.id, publicRepos, year).catch(() => [] as string[]),
+    fetchPrs(token, year).catch(() => null),
+    fetchStarsGained(token, year).catch(() => null),
   ]);
-  return { raw, extras: { prevTotal, commitTimes } };
+  return { raw, extras: { prevTotal, commitTimes, prs, starsGained } };
 }
 
 // Reads the GitHub token out of the encrypted Auth.js cookie (server only).
@@ -159,6 +207,15 @@ export async function getGitHubToken(req: Request | { headers: Headers }) {
   for (const secureCookie of [true, false]) {
     const t = await getToken({ req, secret: process.env.AUTH_SECRET, secureCookie });
     if (typeof t?.accessToken === "string") return t.accessToken;
+  }
+  return null;
+}
+
+/** The signed-in user's GitHub login, from the same encrypted cookie (server only). */
+export async function getGitHubLogin(req: Request | { headers: Headers }) {
+  for (const secureCookie of [true, false]) {
+    const t = await getToken({ req, secret: process.env.AUTH_SECRET, secureCookie });
+    if (typeof t?.login === "string") return t.login;
   }
   return null;
 }

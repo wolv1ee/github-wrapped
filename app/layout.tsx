@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import "@fontsource-variable/mona-sans/wdth.css";
 import "@fontsource/monaspace-neon/400.css";
 import "./globals.css";
@@ -20,7 +21,11 @@ export const viewport: Viewport = { themeColor: "#0d1117", colorScheme: "dark" }
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Page-view counts only: no cookies, nothing that identifies a visitor. Listed on the privacy page. */}
+        <Analytics />
+      </body>
     </html>
   );
 }
