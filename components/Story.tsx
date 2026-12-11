@@ -447,7 +447,7 @@ function CardSlide({ s, demo, nav }: { s: Stats; demo?: boolean; nav: Nav }) {
   current.current = key;
   const z = CARD_SIZES.find((x) => x.id === size) ?? CARD_SIZES[0];
   const t = cardLook(squares, color);
-  const fileName = `year-in-review-${s.year}-${size}-${squares}-${drawColor.slice(1)}-${bg}.png`;
+  const fileName = `devwrapped-${s.year}-${size}-${squares}-${drawColor.slice(1)}-${bg}.png`;
 
   // The slide's own background glows in the colors of the card you're making.
   // Depend on the color strings: the look is a new object on every render. A GitHub background

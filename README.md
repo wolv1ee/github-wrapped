@@ -1,10 +1,10 @@
-# Year in Review
+# DevWrapped
 
-Live at **https://year-in-review-two.vercel.app**
+Live at **https://devwrapped2026.vercel.app**
 
 Sign in with GitHub and watch your year of code play out as a story: contributions, how you compare with last year, streaks, your busiest day and hour, top languages (with a guessing game), top repos and a coding personality. It ends with a share card you design yourself: pick the colors of the squares, any background color and a style, in sizes for posts, stories and link previews.
 
-Try it without signing in at **https://year-in-review-two.vercel.app/demo**.
+Try it without signing in at **https://devwrapped2026.vercel.app/demo**.
 
 - Works on phones and desktops: tap or swipe on a phone, arrow keys on a keyboard.
 - Has a generated lo-fi soundtrack (mute with M).

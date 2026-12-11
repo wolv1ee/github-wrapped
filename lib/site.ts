@@ -1,6 +1,6 @@
 // The app's public name and address, in one place.
 // The name avoids GitHub's trademark (the app works *with* GitHub; it isn't GitHub's).
-export const SITE_NAME = "Year in Review";
+export const SITE_NAME = "DevWrapped";
 
 /**
  * The site's host, e.g. "year-in-review-two.vercel.app".
