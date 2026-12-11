@@ -5,6 +5,7 @@ import SmoothScroll from "@/components/SmoothScroll";
 import { FAN, FAN_PIXELS, sampleYear as getSampleYear } from "@/lib/fan";
 import HomeCta from "@/components/HomeCta";
 import { SITE_NAME } from "@/lib/site";
+import { Mark } from "@/components/Mark";
 import { demoExtras, demoRaw } from "@/lib/demo";
 import { MONTHS, WEEKDAYS, clockPersona, computeStats, formatHour, localHours, peakHour, prettyDate } from "@/lib/stats";
 
@@ -78,7 +79,7 @@ export default function Home() {
       <SmoothScroll />
       <header className="landing-top">
         <span className="wordmark">
-          <span className="mark" aria-hidden><i /><i /><i /><i /></span>
+          <Mark />
           {SITE_NAME}
         </span>
         <Link className="link" href="/demo">See a demo</Link>

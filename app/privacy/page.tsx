@@ -3,6 +3,7 @@ import Link from "next/link";
 import "@fontsource/monaspace-neon/400.css";
 import SmoothScroll from "@/components/SmoothScroll";
 import { SITE_NAME } from "@/lib/site";
+import { Mark } from "@/components/Mark";
 
 export const metadata: Metadata = {
   title: `Privacy policy · ${SITE_NAME}`,
@@ -18,7 +19,7 @@ export default function PrivacyPage() {
   return (
     <main className="doc">
       <SmoothScroll />
-      <Link className="back" href="/">Back to {SITE_NAME}</Link>
+      <Link className="back" href="/"><Mark />Back to {SITE_NAME}</Link>
       <h1>Privacy policy</h1>
       <p className="updated">Last updated {UPDATED}</p>
 

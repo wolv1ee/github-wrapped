@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Story from "./Story";
 import Graph from "./Graph";
+import { Mark } from "./Mark";
 import type { Day, Stats } from "@/lib/stats";
 import { clearCachedStats, readCachedStats, writeCachedStats } from "@/lib/cache";
 import { SITE_NAME } from "@/lib/site";
@@ -51,7 +52,7 @@ export default function WrappedClient({ year }: { year: number }) {
     const signIn = state.error !== "github";
     return (
       <main className="landing">
-        <header className="wordmark">{SITE_NAME}</header>
+        <header className="wordmark"><Mark />{SITE_NAME}</header>
         <div className="landing-main">
           <h1>{state.error === "github" ? "GitHub did not answer." : "Your session ran out."}</h1>
           <p className="intro">
@@ -75,7 +76,7 @@ export default function WrappedClient({ year }: { year: number }) {
 
   return (
     <main className="landing" aria-busy="true">
-      <header className="wordmark">{SITE_NAME}</header>
+      <header className="wordmark"><Mark />{SITE_NAME}</header>
       <div className="landing-main">
         <h1 role="status">Loading your {year}…</h1>
         <div className="loading-graph">

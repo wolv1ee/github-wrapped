@@ -13,6 +13,7 @@ import { SoundEngine, type Energy } from "@/lib/sound";
 import { clearCachedStats } from "@/lib/cache";
 import { type Stats, MONTHS, WEEKDAYS, clockPersona, compareLabel, formatHour, localHours, peakHour, prettyDate, starsLine, yearShape } from "@/lib/stats";
 import Graph from "./Graph";
+import { Mark } from "./Mark";
 import { CARD_BACKGROUNDS, CARD_COLORS, CARD_SIZES, CARD_SQUARES, type CardTheme, alpha, backgroundLayers, cardLook, colorName, safeColor } from "@/lib/card";
 
 // Each slide sits on the same dark canvas; `accent` is the one supporting color it uses.
@@ -984,6 +985,7 @@ export default function Story({ stats, demo }: { stats: Stats; demo?: boolean })
     >
       <p className="sr-only" aria-live="polite">{`Slide ${i + 1} of ${slides.length}`}</p>
       <div className="story-bar">
+        <Mark />
         <div className="progress" aria-hidden>
           {slides.map((_, k) => <span key={k} className={k < i ? "done" : k === i ? "cur" : ""} />)}
         </div>
